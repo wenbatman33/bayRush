@@ -43,7 +43,7 @@ export class Game {
     const p = this.player, st = this.street, C = CFG; const bend = Math.min(1, Math.abs(this.path.curve(p.s + 3)) / .065), target = speedAt(p.s) * (1 - .1 * bend) * (1 + clamp(-this.path.slope(p.s) * .9, -.08, .16)) * (1 + .16 * clamp(this.boost)); this.boost = Math.max(0, this.boost - dt); const lv = levelAt(p.s); if (lv !== this.level) { this.level = lv; this.ui.level(lv, C.levels[lv - 1][1]); this.audio.power(); this.score += 500 * lv; } this.speed = damp(this.speed, target * (this.stumbleT > C.stumbleWindow - .6 ? .72 : 1), 2.2, dt);
     p.s += this.speed * dt; this.score += this.speed * dt * 10 * this.mult * (this.pow.double > 0 ? 2 : 1); this.sp.update(p.s, this.speed);
     // lateral: eased lane change with real velocity for lean and cloth
-    const px = p.x; p.lt = Math.min(1, p.lt + dt / C.laneTime); p.x = damp(p.x, p.lane * C.lane, 15 + this.speed * .25, dt); p.vx = (p.x - px) / dt;
+    const px = p.x; p.lt = Math.min(1, p.lt + dt / C.laneTime); { /* 臨界阻尼：先加速再收住，不會一開始就瞬移 */ const w = C.move.glide + this.speed * C.move.glideV, tx = p.lane * C.lane, d = p.x - tx, k = (p.xv + w * d) * dt, e = Math.exp(-w * dt); p.xv = (p.xv - w * k) * e; p.x = tx + (d + k) * e; } p.vx = (p.x - px) / dt;
     // vertical
     if (this.laneQ) { this.laneT -= dt; if (p.grounded) { const q = this.laneQ; this.laneQ = 0; if (this.laneT > 0) this.input(q < 0 ? 'left' : 'right'); } else if (this.laneT <= 0) this.laneQ = 0; }
     { const h = this.path.region(p.s); if (h !== this.here) { this.here = h; this.ui.place(THEMES[h]); } }

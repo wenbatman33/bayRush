@@ -9,6 +9,15 @@ export const CFG = {
   // each level opens at a distance and adds one idea; everything else (speed, spacing, bends) rises smoothly
   levels: [[0, '熱身'], [220, '高架路障'], [520, '來車'], [900, '路口橫向車'], [1400, '雙線封鎖'], [2000, '連續組合'], [2800, '急彎'], [3800, '全速'], [5200, '大師'], [7000, '傳說']],
   gravity: 31, jump: 10.5, bootsJump: 14.2, laneTime: 0.17,
+  // 動作幅度：glide 換道追蹤速度（越大越快）；cut* 換道傾身（弧度、秒、彈簧頻率）；slide* 撐地滑行（板身轉角、身體後仰、手掌落點）；tuck 空中收腿幅度
+  move: { glide: 19, glideV: .4, cutBody: .16, cutRoll: .12, cutHold: .2, cutHz: 1.6, slideYaw: -1.05, slideLean: 1.27, slideHip: .06, slideHand: [.8, .065, .24], wrist: .8, elbow: .4, tuck: .72 },
+  // 自信姿態：chest 挺胸（弧度）、gaze 滑行時抬頭看路的比例、chin 抬下巴、menu* 為選單站姿
+  attitude: { chest: .1, gaze: .6, chin: .05, menuChest: .16, menuChin: .1, menuGaze: .9 },
+  // 手臂會避開上衣的這個橢圓（公尺：左右、前後）
+  tee: { clear: [.215, .165] },
+  look: { gain: 1.35, gamma: .92 }, // 主角貼圖亮度與暗部提亮（小於 1 會提亮暗部）
+  // 飄動幅度（公尺）：衣襬與褲管、頭髮
+  sway: { cloth: .05, hair: .022 },
   slide: 0.72, coyote: 0.09, buffer: 0.14,
   stumbleWindow: 5,
   power: { magnet: 10, double: 12, boots: 10, shield: 20 },

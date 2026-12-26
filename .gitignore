@@ -4,3 +4,6 @@ dist
 *.local
 tools/shots
 __pycache__
+
+# 主角原檔與設計圖只留在本機，不上傳
+design/

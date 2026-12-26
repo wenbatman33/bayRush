@@ -22,4 +22,6 @@
 - 路面**不可像田徑跑道**：不畫連續的車道長線，車道只用斷續的石材或短虛線暗示。
 - 表面材質：所有貼圖合成一組 texture array（`surfaces.js`），`Geo` 零件以 `SURF` 名稱上色，經 `fuse()` 併成一次 draw call。新貼圖加進 `tools/pack_layers.mjs` 與 `LAYERS`，兩邊順序與名稱要一致。
 - **離地後不可換道**（`Game.input`），只接受落地前 0.13 秒內的預先輸入；因此車頂末端後方要留足落地距離（`Spawner.vehicle`）。
-- 主角穿寬鬆 T 恤與寬褲、中長髮，不綁襯衫、不戴帽。衣服由 `tools/build_garments.py` 從人物網格裁出。
+- 主角設定是**有自信的街頭少年**：捲髮、寬鬆 T 恤、寬褲、條紋護腕，挺胸、抬頭看路、選單插腰直視鏡頭（`CFG.attitude`）。要的是高解析度 3D 人物，不是 2D 插畫感。
+- 主角模型（`design/` 只留在本機、不進 git）：原檔 `design/hero/hero_highres.glb` → `tools/build_hero.py`（Blender：修瑕疵、權重、減面）→ `tools/rig_hero.mjs`（骨架與動捕取自 `design/hero/skater3.glb`）→ `hero_hi.glb`（電腦，9 萬面、4K）與 `hero_mid.glb`（手機，3.6 萬面、2K）。亮度調 `CFG.look`，衣襬與頭髮飄動調 `CFG.sway`。
+- 手臂不可穿進上衣：動作最後一律經 `Player.clear()` 推到 `CFG.tee.clear` 橢圓外。換道傾身與撐地滑行的幅度在 `CFG.move`；換主角時手臂與腿長會變，要重調 `slideLean`、`slideHand`、`tuck`，確認手碰地、膝蓋不穿板。
