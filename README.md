@@ -1,5 +1,7 @@
 # Bay Rush 灣區狂奔
 
+線上試玩：https://wenbatman33.github.io/bayRush/
+
 寫實風格的 3D 無盡跑酷遊戲，場景是舊金山風的陡坡街道。手機與 PC 都能玩。
 
 - 引擎：Three.js（WebGPU，不支援時自動改用 WebGL2）＋ Vite
