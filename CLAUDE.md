@@ -10,4 +10,5 @@
   `python3 tools/play.py 'webgl&q=mid' 420x860 /tmp/m "__g.game.reset(5);__g.game.start();__g.step(330)"`
   會產生截圖並列出錯誤。這是手動推進，發布前還要用 `tools/live.py` 測真實執行迴圈（曾因此漏掉負時間差的 bug）。`__g.step(n)` 可逐幀推進並由機器人操作。
 - 手機與非 Chromium 瀏覽器一律走 WebGL2（iPhone 的 WebGPU 曾整片空白）；改動後用 `python3 tools/safari.py <網址> /tmp/s.png` 以 WebKit 測 iPhone。
+- 啟動成本：手機編譯 shader 很慢。材質參數一律用 `uniform()`，不要把常數寫死在節點裡；新增材質後跑 `tools/startup.py`，`link` 應維持在 100 以下。
 - 無頭 Chrome 截不到 WebGPU 畫布，要驗證 WebGPU 需先畫到 RenderTarget 再讀回。

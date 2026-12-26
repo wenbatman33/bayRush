@@ -8,7 +8,7 @@ export class UI {
     for (const k in g.pow) { const on = g.pow[k] > 0; let e = this.pw[k]; if (on && !e) { e = this.pw[k] = document.createElement('div'); e.append(NAME[k], document.createElement('b')); $('pw').append(e); } if (e) { e.hidden = !on; if (on) e.lastChild.style.width = Math.min(100, g.pow[k] / ({ magnet: 10, double: 12, boots: 10, shield: 20 }[k]) * 100) + '%'; } } }
   trick(n, v, m) { const t = $('trick'); t.firstChild.textContent = n; t.lastChild.textContent = v ? '+' + v.toLocaleString() + (m > 1 ? '  ×' + m : '') : ''; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); } coin() {} warn() { this.trick('站穩！', 0, 0); } hit() {}
   over(s, c, d, best, nb) { show('over'); $('ot').textContent = nb ? '新紀錄！' : '撞上了'; $('os').textContent = s.toLocaleString(); $('od').textContent = `${d.toLocaleString()} m，${c} 枚金幣，最高分 ${best.toLocaleString()}`; }
-  progress(p) { if (this.failed) return; $('bar').style.width = $('loadt').textContent = '', $('bar').style.width = p * 100 + '%'; $('loadt').textContent = `載入街區 ${Math.round(p * 100)}%`; } status(m) { $('loadt').textContent = m; }
+  progress(p) { if (this.failed) return; $('bar').style.width = $('loadt').textContent = '', $('bar').style.width = p * 100 + '%'; $('loadt').textContent = `載入街區 ${Math.round(p * 100)}%`; } bar(q) { $('bar').style.width = q * 100 + '%'; } status(m) { $('loadt').textContent = m; }
   fail(m) { this.failed = true; show('load'); $('load').classList.remove('off'); $('bar').parentNode.hidden = true; $('loadt').textContent = '無法啟動：' + m; let b = $('retry'); if (!b) { b = document.createElement('button'); b.id = 'retry'; b.textContent = '重新載入'; b.onclick = () => location.reload(); $('load').append(b); } }
 }
 export function bindInput(g, el) {

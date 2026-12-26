@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { color, float, mix, mx_noise_float, normalMap, positionWorld, texture, uv, vec3, vertexColor, time, positionLocal, instanceIndex, sin, smoothstep, attribute } from 'three/tsl';
+import { materialColor, uniform, color, float, mix, mx_noise_float, normalMap, positionWorld, texture, uv, vec3, vertexColor, time, positionLocal, instanceIndex, sin, smoothstep, attribute } from 'three/tsl';
 const T = new THREE.TextureLoader();
 export const loadTex = (url, srgb) => T.loadAsync(url).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
 
@@ -11,14 +11,15 @@ export async function makeMaterials(hi) {
   // PBR surface whose UVs are in metres. gain lifts dark scans so a tint can colour them.
   const pbr = (n, tile, { gain = 1, sat = 1, rough = 1, bump = 1, grime = .22, rot = false, tint } = {}) => {
     const m = new THREE.MeshStandardNodeMaterial({ vertexColors: false });
-    const c = (rot ? uv().yx : uv()).div(tile), arm = texture(tx[n + '_arm'], c);
-    let d = texture(tx[n + '_diff'], c).rgb; if (sat < 1) d = mix(vec3(d.dot(vec3(.3, .59, .11))), d, sat);
-    d = d.mul(gain).mul(vertexColor().rgb); if (tint) d = d.mul(color(tint));
-    if (grime && hi) { const w = positionWorld, g = mx_noise_float(vec3(w.x.add(w.z).mul(.35), w.y.mul(.22), w.z.mul(.31))).mul(.5).add(.5); d = d.mul(mix(float(1 - grime), float(1 + grime * .45), g)); }
-    m.colorNode = d; m.roughnessNode = arm.g.mul(rough).clamp(.05, 1); m.metalnessNode = float(0); m.aoNode = arm.r;
-    m.normalNode = normalMap(texture(tx[n + '_nor'], c), vec3(bump, bump, 1).xy); return m;
+    // every knob is a uniform, so all PBR surfaces compile to one shared shader
+    const c = (rot ? uv().yx : uv()).mul(uniform(1 / tile)), arm = texture(tx[n + '_arm'], c);
+    let d = texture(tx[n + '_diff'], c).rgb; d = mix(vec3(d.dot(vec3(.3, .59, .11))), d, uniform(sat));
+    d = d.mul(uniform(new THREE.Color(tint ?? 0xffffff).multiplyScalar(gain))).mul(vertexColor().rgb);
+    if (hi) { const w = positionWorld, g = mx_noise_float(vec3(w.x.add(w.z).mul(.35), w.y.mul(.22), w.z.mul(.31))).mul(.5).add(.5); d = d.mul(mix(uniform(1 - grime), uniform(1 + grime * .45), g)); }
+    m.colorNode = d; m.roughnessNode = arm.g.mul(uniform(rough)).clamp(.05, 1); m.metalnessNode = float(0); m.aoNode = arm.r;
+    m.normalNode = normalMap(texture(tx[n + '_nor'], c), uniform(new THREE.Vector2(bump, bump))); return m;
   };
-  const flat = (c, rough, metal = 0, o = {}) => { const m = new THREE.MeshStandardNodeMaterial({ roughness: rough, metalness: metal, ...o }); m.colorNode = color(c).mul(vertexColor().rgb); return m; };
+  const flat = (c, rough, metal = 0, o = {}) => { const m = new THREE.MeshStandardNodeMaterial({ roughness: rough, metalness: metal, color: c, ...o }); m.colorNode = materialColor.mul(vertexColor().rgb); return m; };
   const M = { tx };
   M.asphalt = pbr('asphalt', 5.2, { gain: .62, sat: .5, grime: .38, rough: 1.05, bump: 1.3 });
   M.concrete = pbr('stucco', 4, { gain: 1.05, sat: .2, grime: .3 });
@@ -37,7 +38,7 @@ export async function makeMaterials(hi) {
   M.glass = new THREE.MeshStandardNodeMaterial({ roughness: .06, metalness: 0, envMapIntensity: 2.2 });
   { // window: dark room, curtains or blinds painted by vertex colour, strong sky reflection
     const u = uv(), room = vertexColor().rgb, fold = sin(u.x.mul(42)).mul(.12).add(.88); M.glass.colorNode = room.mul(fold); M.glass.metalnessNode = float(.35); }
-  M.dark = flat(0x1c1d20, .8); M.steel = flat(0x9aa0a6, .32, .9); M.iron = flat(0x202326, .5, .7); M.rail = new THREE.MeshStandardNodeMaterial({ roughness: .3, metalness: .55, color: 0xb9b6b0 }); M.rail.colorNode = color(0xb9b6b0).mul(vertexColor().rgb);
+  M.dark = flat(0x1c1d20, .8); M.steel = flat(0x9aa0a6, .32, .9); M.iron = flat(0x202326, .5, .7); M.rail = new THREE.MeshStandardNodeMaterial({ roughness: .3, metalness: .55, color: 0xb9b6b0 }); M.rail.colorNode = materialColor.mul(vertexColor().rgb);
   M.carpaint = hi ? new THREE.MeshPhysicalNodeMaterial({ roughness: .42, metalness: .25, clearcoat: 1, clearcoatRoughness: .04 }) : new THREE.MeshStandardNodeMaterial({ roughness: .24, metalness: .2 }); M.carpaint.envMapIntensity = 1.4;
   M.carglass = new THREE.MeshStandardNodeMaterial({ color: 0x0b0e11, roughness: .05, metalness: .4, envMapIntensity: 1.8 }); M.headlamp = new THREE.MeshStandardNodeMaterial({ color: 0xe8eef2, roughness: .08, metalness: .5, emissive: 0x444a50 });
   M.paintRed = flat(0x8f1410, .28, .1); M.paintBlue = flat(0x14406e, .28, .1); M.cream = flat(0xe9dcb8, .4); M.gold = flat(0xd9a441, .25, .9); M.rubber = flat(0x141414, .9);
@@ -60,6 +61,6 @@ export async function makeMaterials(hi) {
 export function foliage(src, { sway = .06, tint = 0xffffff, bright = 1, vc = false } = {}) {
   const m = new THREE.MeshStandardNodeMaterial({ map: src.map, normalMap: src.normalMap ?? null, alphaTest: src.alphaTest || .5, side: THREE.DoubleSide, roughness: .85 });
   const p = positionLocal, ph = float(instanceIndex).mul(1.7), h = p.y.max(0).mul(.25).min(1.5);
-  m.positionNode = p.add(vec3(sin(time.mul(1.6).add(ph).add(p.x)), sin(time.mul(2.3).add(ph).add(p.z.mul(2))).mul(.35), sin(time.mul(1.9).add(ph).add(p.z))).mul(h).mul(sway));
-  const t = texture(src.map); m.colorNode = vc ? t.rgb.mul(vertexColor().rgb).mul(bright) : t.rgb.mul(color(tint)).mul(bright); m.opacityNode = t.a; m.emissiveNode = t.rgb.mul(color(tint)).mul(vec3(.10, .12, .03)); return m;
+  m.positionNode = p.add(vec3(sin(time.mul(1.6).add(ph).add(p.x)), sin(time.mul(2.3).add(ph).add(p.z.mul(2))).mul(.35), sin(time.mul(1.9).add(ph).add(p.z))).mul(h).mul(uniform(sway)));
+  const tn = uniform(new THREE.Color(tint)), t = texture(src.map); m.colorNode = vc ? t.rgb.mul(vertexColor().rgb).mul(uniform(bright)) : t.rgb.mul(tn).mul(uniform(bright)); m.opacityNode = t.a; m.emissiveNode = t.rgb.mul(tn).mul(vec3(.10, .12, .03)); return m;
 }
