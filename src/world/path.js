@@ -1,7 +1,7 @@
 // The endless road: a centre line that bends in plan and rolls in height.
 // s = metres travelled along it, x = lateral offset (right positive). Net direction is -Z.
 import * as THREE from 'three/webgpu';
-import { CFG, rng, smooth } from '../config.js';
+import { CFG, rng, smooth, hardness, lerp } from '../config.js';
 const X = CFG.crossing, m = new THREE.Matrix4();
 export class Path {
   constructor(seed = 1) { this.seed = seed; this.blocks = []; }
@@ -11,9 +11,9 @@ export class Path {
       const i = this.blocks.length, pb = this.blocks[i - 1], r = rng(this.seed * 977 + i * 131), prev2 = this.blocks[i - 2];
       // 'lombard': brick switchbacks through flower beds. 'street': sweeping S-bends between houses.
       const type = i === 0 ? 'street' : i === 1 ? 'lombard' : pb.type === 'lombard' && prev2?.type === 'lombard' ? 'street' : r() < .56 ? 'lombard' : 'street';
-      const lomb = type === 'lombard', n = lomb ? (r() < .3 ? 1.5 : r() < .7 ? 2 : 2.5) : r() < .4 ? 1.5 : 1, L = lomb ? 118 + r() * 16 : 92 + r() * 22, len = Math.round(X + 8 + n * L), A = (lomb ? 1.36 + r() * .2 : .62 + r() * .22) * (r() < .5 ? -1 : 1);
-      const s0 = pb ? pb.s0 + pb.len : 0, h0 = pb ? pb.h[pb.len] : 0; let g = lomb ? -(.075 + r() * .035) : i === 0 ? -.09 : r() < .6 ? -(.1 + r() * .09) : .06 + r() * .06;
-      if (h0 < -40) g = lomb ? .06 : .1; if (h0 > 26) g = -.13;
+      const lomb = type === 'lombard', n = lomb ? (r() < .3 ? 1.5 : r() < .7 ? 2 : 2.5) : r() < .4 ? 1.5 : 1, s0 = pb ? pb.s0 + pb.len : 0, D = hardness(s0), L = lomb ? lerp(128, 112, D) + r() * 14 : lerp(98, 90, D) + r() * 20, len = Math.round(X + 8 + n * L), A = (lomb ? lerp(1.28, 1.56, D) + r() * .16 : lerp(.56, .86, D) + r() * .18) * (r() < .5 ? -1 : 1);
+      const h0 = pb ? pb.h[pb.len] : 0; let g = lomb ? -(.075 + r() * .035) : i === 0 ? -.09 : r() < .6 ? -(.1 + r() * .09) : .06 + r() * .06;
+      g *= lerp(.9, 1.3, D); if (h0 < -40) g = lomb ? .06 : .1; if (h0 > 26) g = -.13;
       const h = new Float32Array(len + 1), th = new Float32Array(len + 1), x = new Float64Array(len + 1), z = new Float64Array(len + 1); h[0] = h0; x[0] = pb ? pb.x[pb.len] : 0; z[0] = pb ? pb.z[pb.len] : 0;
       // heading is a sine, squared off a little so the hairpins hold their angle; half-integer runs end on the axis too
       const head = u => { const q = (u - X - 3) / (n * L); if (q <= 0 || q >= 1) return 0; const env = smooth(0, .09 / n, q) * (1 - smooth(1 - .09 / n, 1, q)), v = Math.sin(q * n * 2 * Math.PI); return A * env * Math.sign(v) * Math.pow(Math.abs(v), lomb ? .86 : 1); };

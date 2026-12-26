@@ -36,7 +36,7 @@ async function boot() {
   // some embedding hosts forbid fetch(blob:); without createImageBitmap the glTF loader falls back to <img>
   try { const u = URL.createObjectURL(new Blob(['x'])); await (await fetch(u)).text(); URL.revokeObjectURL(u); } catch { window.createImageBitmap = undefined; }
   let done = 0; const total = 9, step = p => p.then(v => { ui.progress(++done / total); return v; }), gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), G = f => step(gl.loadAsync(`assets/models/${f}.glb`));
-  const [M, hero, props, trees, pa, pb, pc, env, sky] = await Promise.all([step(makeMaterials(hi)), G('skater'), G('props'), G('trees'), G('ped_a'), G('ped_b'), G('ped_c'), step(new HDRLoader().loadAsync('assets/sky/env.hdr')), step(loadTex('assets/sky/sky.webp', true))]);
+  const [M, hero, props, trees, pa, pb, pc, env, sky] = await Promise.all([step(makeMaterials(hi)), G('skater2'), G('props'), G('trees'), G('ped_a'), G('ped_b'), G('ped_c'), step(new HDRLoader().loadAsync('assets/sky/env.hdr')), step(loadTex('assets/sky/sky.webp', true))]);
   // ---- light: one low warm sun, image-based sky fill
   const az = D(CFG.sun.azimuth), el = D(CFG.sun.elevation), sunDir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); // azimuth from straight ahead, clockwise
   env.mapping = THREE.EquirectangularReflectionMapping; const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(env).texture; scene.environmentIntensity = .62; const spin = az - (.588 - .5) * Math.PI * 2 ; scene.environmentRotation.y = -spin;

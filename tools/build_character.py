@@ -9,7 +9,7 @@ raw, name, out, mode = sys.argv[1:5]; TEX = int(sys.argv[5]) if len(sys.argv) > 
 C = np.array([[1,0,0],[0,0,-1],[0,1,0]], float)          # BVH Y-up -> Blender Z-up
 # clip: file, start, end (120 fps), options
 CLIPS = dict(   # CMU subject 134 is a real skateboarder (goofy: right foot forward, left foot pushes)
-  ride=('134_02',200,258,'pingpong travel'), push=('134_02',40,170,'travel'), carveL=('134_07',206,238,'pingpong travel'), carveR=('134_08',176,216,'pingpong travel'),
+  ride=('134_02',196,260,'pingpong travel'), ride2=('134_12',0,92,'pingpong travel'), ride3=('134_13',0,116,'pingpong travel'), push=('134_02',40,170,'travel'), carveL=('134_07',206,238,'pingpong travel'), carveR=('134_08',176,216,'pingpong travel'),
   duck=('134_01',170,300,'travel'), jump=('134_05',200,322,'travel'), fall=('90_18',68,168,''))
 if mode == 'ped': CLIPS = dict(walk=('16_15',None,None,'loop'), idle=('90_16',0,220,'pingpong'))
 MAP = {'Spine':'Hips','Spine1':'LowerBack','Spine2':'Spine1','Neck':'Neck','Head':'Head',
@@ -24,7 +24,8 @@ for o in list(bpy.data.objects):
     if o.type=='EMPTY': bpy.data.objects.remove(o)
 mesh = next(o for o in bpy.data.objects if o.type=='MESH')
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
-bpy.context.scene.render.fps = 30
+STEP = 2 if mode=='hero' else 4   # 60 fps for the player, 30 for pedestrians
+bpy.context.scene.render.fps = 120//STEP
 if arm.animation_data: arm.animation_data_clear()
 
 # ---- materials
@@ -84,7 +85,7 @@ for clip,(f,s,e,opt) in CLIPS.items():
     # rest pose heading (CMU T-pose faces +Z => -Y after conversion)
     feet=[ix[n] for n in('LeftToeBase','RightToeBase','LeftFoot','RightFoot','LeftToeBase_end','RightToeBase_end')]
     floor=np.percentile(P[:,feet,2].min(1),4)
-    T=np.arange(s,e+1e-6,(e-s)/max(1,round((e-s)/4))); T=np.round(T).astype(int)
+    T=np.arange(s,e+1e-6,(e-s)/max(1,round((e-s)/STEP))); T=np.round(T).astype(int)
     hz=(P[T,0,2]-floor)*k
     if opt=='air':
         low=(P[T][:,feet,2].min(1)-floor)*k; low=np.clip(low-.03,0,None); low=np.convolve(np.pad(low,2,'edge'),np.ones(5)/5,'valid'); hz=hz-low
@@ -144,7 +145,7 @@ for clip,(f,s,e,opt) in CLIPS.items():
         for fi in range(n): key(fi,*frames[fi])
     tr=arm.animation_data.nla_tracks.new(); tr.name=clip; tr.strips.new(clip,0,act); arm.animation_data.action=None
     spd=np.linalg.norm((P[e,0]-P[s,0])[:2])*k/((e-s)/120)
-    print(f'CLIP {clip} {f} {s}-{e} frames={n} dur={(n-1)/30:.2f}s speed={spd:.2f}m/s hz={hz.min():.2f}..{hz.max():.2f}')
+    print(f'CLIP {clip} {f} {s}-{e} frames={n} dur={(n-1)*STEP/120:.2f}s speed={spd:.2f}m/s hz={hz.min():.2f}..{hz.max():.2f}')
 for p in pb: p.rotation_quaternion=(1,0,0,0); p.location=(0,0,0)
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_animation_mode='NLA_TRACKS',export_image_format='WEBP',export_image_quality=86,export_tangents=False,export_yup=True,export_skins=True,export_def_bones=False,export_optimize_animation_size=True)

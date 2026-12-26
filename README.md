@@ -6,7 +6,8 @@
 
 - 引擎：Three.js（WebGPU，不支援時自動改用 WebGL2）＋ Vite
 - 角色動作：真人滑板動作捕捉（滑行、蹬地、壓彎、蹲低、起跳、摔板），雙腳以 IK 固定在板上
-- 特技：Ollie、Kickflip、Heelflip、Shove-it、360 Flip、Boardslide
+- 特技：Ollie、Kickflip、Heelflip、Shove-it、360 Flip、Boardslide；滯空夠長時會自動做 Indy／Melon 抓板
+- 難度：10 級，速度、彎度、障礙密度持續上升，並陸續加入來車、路口橫向車流、雙線封鎖、連續組合
 - 道路：程式生成的連續髮夾彎，樹籬、花圃、房屋與地形都沿彎道建立
 - 布料：即時 Verlet 模擬，會受跑速、換道、起跳與落地影響
 
