@@ -53,6 +53,7 @@ export function chevron(k) { // black-on-yellow curve arrow, k = 1 points +X, -1
   const g = new Geo(); g.box('steel', 0, -.5, -.03, .06, 1.1, .05); g.box('dark', 0, .32, -.012, .84, .84, .02); g.box('signY', 0, .36, 0, .76, .76, .02, 'b');
   for (const s of [-1, 1]) for (const x of [-.2, .08]) { const y = .74, a = [k * (x - .06), y - s * .3, .014], b = [k * (x + .14), y - s * .3, .014], c = [k * (x + .3), y, .014], d = [k * (x + .1), y, .014]; s * k > 0 ? g.quad('dark', a, b, c, d) : g.quad('dark', d, c, b, a); } return g.build();
 }
+export function delineator() { const g = new Geo(); g.cyl('postW', 0, 0, 0, .042, .82, 8, 'y', 1, .036); g.cyl('postO', 0, .52, 0, .046, .15, 8); g.cyl('dark', 0, 0, 0, .085, .04, 8); return g.build(); }
 export const GRIND = { L: 7.2, H: .46 };
 export function grindRail() { const g = new Geo(), { L, H } = GRIND; g.cyl('steel', 0, H - .045, 0, .045, L, 12, 'z'); for (let i = 0; i < 5; i++) { const z = -L / 2 + .3 + i * (L - .6) / 4; g.cyl('iron', 0, 0, z, .03, H - .05, 8); g.box('iron', 0, 0, z, .3, .02, .16); } for (const s of [-1, 1]) g.cyl('paintRed', 0, H - .045, s * (L / 2 - .12), .05, .24, 12, 'z'); return g.build(); }
 export function skateboard() { // nose towards -Z, wheels on y = 0

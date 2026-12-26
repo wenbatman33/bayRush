@@ -5,9 +5,9 @@ import { CABLE, TRUCK, RAMP, GRIND } from '../world/vehicles.js';
 const LANES = [-1, 0, 1];
 export class Spawner {
   constructor(street) { this.st = street; }
-  reset(seed) { this.r = rng(seed * 53 + 7); this.next = 40; this.busy = { '-1': 0, 0: 0, 1: 0 }; this.safe = 0; this.lastPower = 60; this.crossed = 0; this.movers = []; }
+  reset(seed) { this.r = rng(seed * 53 + 7); this.next = 48; this.v = CFG.speed.start; this.busy = { '-1': 0, 0: 0, 1: 0 }; this.safe = 0; this.lastPower = 60; this.crossed = 0; this.movers = []; }
   pick(a) { return a[this.r() * a.length | 0]; }
-  update(s, speed) { while (this.next < s + 230) this.cell(this.next, speed); }
+  update(s, speed) { while (this.next < s + 260) this.cell(this.next, speed); }
   vehicle(l, s, chain, diff, noRamp) { // returns end position
     const st = this.st, r = this.r; let a = s; const ramped = !noRamp && r() < .42;
     if (ramped) { st.add('ramp', 'ramp', a + RAMP.L / 2, l, { len: RAMP.L, h: CABLE.H }); a += RAMP.L; }
@@ -15,13 +15,13 @@ export class Spawner {
     if (ramped || r() < .3) for (let q = a0 + 2; q < a - 1.5; q += 2.1) st.add('coin', 'coin', q, l, { y: 3.1 + .85, scale: 1 });
     this.busy[l] = a + 2; return a;
   }
-  coins(l, s, n, arc) { for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1; this.st.add('coin', 'coin', s + i * 1.9, l, { y: .85 + (arc ? 1.75 * (1 - u * u) : 0) }); } }
+  coins(l, s, n, arc) { const g = arc ? this.v * .098 : 1.9; if (arc) s += 5.7 - g * (n - 1) / 2; for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1; this.st.add('coin', 'coin', s + i * g, l, { y: .85 + (arc ? 1.75 * (1 - u * u) : 0) }); } }
   // a line of moves in one lane, spaced so each landing sets up the next
   combo(l, s, speed, bent) { const st = this.st, r = this.r, step = 5 + speed * .82; let q = s; const n = 2 + (r() * 2 | 0); for (let i = 0; i < n; i++) { const t = r(); if (!bent && i === n - 1 && t < .5) { this.rail(l, q); q += GRIND.L + 2; break; } if (t < .55) { st.add('low', this.pick(['barrier', 'barricade']), q, l, { len: .7, top: .85 }); this.coins(l, q - 5.7, 7, true); } else st.add('gate', 'gate', q, l, { len: .4 }); q += step; }
     for (const o of LANES) if (o !== l && this.busy[o] < s) { for (let i = s; i < q; i += step * 1.1) if (r() < .75) st.add('low', this.pick(['barrier', 'barricade']), i + r() * 3, o, { len: .7, top: .85 }); this.busy[o] = q; } this.busy[l] = q; }
   rail(l, s) { const st = this.st; st.add('solid', 'grind', s + GRIND.L / 2, l, { len: GRIND.L, top: GRIND.H }); for (let i = 0; i < 4; i++) st.add('coin', 'coin', s + .8 + i * 1.8, l, { y: GRIND.H + .9 }); this.busy[l] = s + GRIND.L + 2; }
   cell(s, speed) {
-    speed = Math.max(speed, CFG.speed.start);
+    speed = this.v = Math.max(speed, CFG.speed.start);
     const r = this.r, st = this.st, diff = hardness(s), lv = levelAt(s), react = lerp(1.02, .56, diff), gap = 9 + speed * react * (1 + r() * lerp(.45, .2, diff));
     // traffic crosses the intersection: it always leaves one lane, or can be ollied
     { const P = st.path, k = P.index(s) + 1, c = P.block(k).s0; if (lv >= 4 && s > c - 16 && this.crossed !== k) { this.crossed = k; const free = LANES.every(l => this.busy[l] < c - 1); if (free && r() < lerp(.6, .95, diff)) { const n = lv >= 7 && r() < .5 ? 2 : 1; for (let i = 0; i < n; i++) { const dir = r() < .5 ? -1 : 1, xc = (r() < .5 ? -1 : 1) * 1.3; st.add('solid', this.pick(['sedan', 'hatch', 'suv']), c + (n > 1 ? 3 + i * 10 : 8), 0, { len: 1.9, hw: 2.2, top: 1.42, yaw: dir > 0 ? Math.PI / 2 : -Math.PI / 2, color: this.pick(CAR_COLORS), cross: { dir, xc, k: lerp(.34, .5, diff) } }); } for (const l of LANES) this.busy[l] = c + 15; this.next = c + 14 + speed * react * .6; return; } } }

@@ -25,6 +25,8 @@ export class Street {
     this.buildings.forEach((b, i) => pool('b' + i, fromGeo(b.parts, [b.mat, b.mat === 'siding' || b.mat === 'stucco' ? 'door' : '']), 14, { tint: true }));
     pool('cable', fromGeo(V.cableCar(), ['paintRed']), 14, { tint: true }); pool('truck', fromGeo(V.boxTruck(), ['truck']), 10, { tint: true });
     pool('ramp', fromGeo(V.ramp(V.CABLE.H)), 8); pool('gate', fromGeo(V.gate()), 16); pool('barricade', fromGeo(V.barricade()), 20); pool('chevR', fromGeo(V.chevron(1)), 40); pool('chevL', fromGeo(V.chevron(-1)), 40); pool('grind', fromGeo(V.grindRail()), 10);
+    this.windA = uniform(0); { const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }); m.colorNode = vec3(1, .98, .94); m.opacityNode = this.windA.mul(sin(uv().x.mul(3.14159)).pow(.8)).mul(positionLocal.z.abs().mul(2).oneMinus().clamp(0, 1)); pool('streak', [{ geometry: new THREE.BoxGeometry(.011, .011, 1, 1, 1, 6), material: m }], hi ? 60 : 40, { shadow: false, receive: false }); }
+    pool('post', fromGeo(V.delineator()), hi ? 230 : 170, { shadow: hi });
     pool('spark', [{ geometry: new THREE.BoxGeometry(.012, .012, .13), material: new THREE.MeshStandardNodeMaterial({ color: 0xffa030, emissive: 0xffb040, emissiveIntensity: 7 }) }], 26, { shadow: false, receive: false });
     for (const t of ['sedan', 'suv', 'hatch']) pool(t, fromGeo(makeCar(t, hi).parts, ['carpaint']), 52, { tint: true });
     // greenery
@@ -111,8 +113,10 @@ export class Street {
     // brick crossing inlay + paint + cable-car rails, one mesh each
     strip(M.pavers, [-RH, -5.6, -3.6, -1.2, 1.2, 3.6, 5.6, RH], s0 + 4.2, s0 + 11.8, 4, [-.022, -.002, .008, .028, .028, .008, -.002, -.022]);
     const deco = {}; const ribbon = (key, x0, x1, a, b, c, y = .032) => { const D = deco[key] ??= { p: [], n: [], u: [], c: [], i: [] }, n = Math.max(1, Math.ceil((b - a) / 1.5)); for (let j = 0; j <= n; j++) { const s = a + (b - a) * j / n, cr = x => .02 * Math.max(0, 1 - Math.abs(x) / 6); for (const x of [x0, x1]) { D.p.push(...pt(x, s, H(s) + y + cr(x) - .012)); D.n.push(0, 1, 0); D.u.push(x, s); D.c.push(...c); } if (j) { const o = D.p.length / 3 - 4; D.i.push(o, o + 1, o + 3, o, o + 3, o + 2); } } };
-    const WH = [.86, .85, .8], YE = [.92, .62, .12]; for (const x of [-1.2, 1.2]) for (let s = s0 + X + 2; s < s0 + B - 6; s += 7) ribbon('paint', x - .06, x + .06, s, s + (lomb ? 1.6 : 3), WH);
+    const WH = [.86, .85, .8], YE = [.92, .62, .12]; for (const x of [-1.2, 1.2]) for (let s = s0 + X + 2; s < s0 + B - 6; s += 5) ribbon('paint', x - .06, x + .06, s, s + (lomb ? 1.5 : 2.2), WH);
     for (const x of [-3.75, 3.75]) ribbon('paint', x - .055, x + .055, s0 + X + 1, s0 + B - 3, WH); for (let x = -RH + .4; x < RH - .3; x += .95) { ribbon('paint', x, x + .5, s0 + 1, s0 + 3.4, WH); ribbon('paint', x, x + .5, s0 + 12.6, s0 + 15, WH); } ribbon('paint', -RH + .3, RH - .3, s0 + B - 1.7, s0 + B - 1.25, WH);
+    // cross joints: concrete seams on the street, pale stone bands on the brick. They give the ground its rush.
+    if (lomb) for (let q = s0 + X + 5; q < s0 + B - 2; q += 5) ribbon('paint', -RH + .05, RH - .05, q, q + .2, [.6, .54, .47], .026); else for (let q = s0 + X + 3; q < s0 + B - 2; q += 5) ribbon('seam', -RH + .1, RH - .1, q, q + .07, [.13, .13, .135], .024);
     if (!lomb) for (const L of [-CFG.lane, 0, CFG.lane]) { for (const x of [-.72, .72]) ribbon('rail', L + x - .026, L + x + .026, s0, s0 + B, [.8, .78, .75], .034); ribbon('rail', L - .02, L + .02, s0, s0 + B, [.3, .3, .3], .034); }
     if (hi || r() < .5) for (const d of [-1, 1]) if (!lomb && r() < .5) { const a = s0 + X + 10 + r() * 50; ribbon('paint', d * 6.02 - .1, d * 6.02 + .02, a, a + 9, [.75, .1, .06], .19); }
     for (const [key, D] of Object.entries(deco)) { const g = new THREE.BufferGeometry(); for (const [nm, q, z] of [['position', 'p', 3], ['normal', 'n', 3], ['uv', 'u', 2], ['color', 'c', 3]]) g.setAttribute(nm, new THREE.Float32BufferAttribute(D[q], z)); g.setIndex(D.i); const m = new THREE.Mesh(g, M[key]); m.receiveShadow = true; m.renderOrder = 1; this.scene.add(m); meshes.push(m); }
@@ -129,6 +133,7 @@ export class Street {
       for (let q = X + 4 + r() * 4; q < B - 3; q += 8.5 + r() * 4) { const a = s0 + q, t = r() < .12 ? 'tree_c' : r() < .5 ? 'tree_a' : 'tree_b'; put(t, mat(d * 7.35, H(a) + .1, -a, r() * 6, 1.05 + r() * .4)); if (r() < .6) put('flower', mat(d * 7.35, H(a) + .06, -a + .35, r() * 6, .8), C.set(pick(r, FL)).clone()); }
       for (let q = X + 1.5 + (d > 0 ? 17 : 0); q < B; q += 34) put('lamp', mat(d * 6.55, H(s0 + q) + .14, -(s0 + q), d > 0 ? Math.PI : 0, 1.25));
       if (k >= 0) for (let q = X + 7 + r() * 5; q < B - 5; q += 5.6 + (r() < .35 ? 6 + r() * 8 : r() * .9)) { const a = s0 + q; const cv = r() < .06, yaw = (d > 0 ? Math.PI : 0) + (r() - .5) * .04; put(cv ? 'covered' : pick(r, ['sedan', 'sedan', 'suv', 'hatch']), mat(d * 5.0, H(a) - .01, -a, yaw, 1, Math.cos(yaw) * Math.atan(path.slope(a))), C.set(pick(r, cv ? CARS : CAR_COLORS)).clone()); }
+      for (let q = X + 3; q < B - 2; q += 5.5) put('post', mat(d * 6.3, H(s0 + q) + .15, -(s0 + q)));
       if (r() < .8) { const a = s0 + X + 1.2; put('hydrant', mat(d * 6.6, H(a) + .15, -a, r() * 6)); }
     }
     if (lomb) this.garden(blk, k, put, r, H);
@@ -145,7 +150,8 @@ export class Street {
     const path = this.path, a = b.s0 + CFG.crossing + 1, e = b.s0 + b.len - 1, hi = this.hi, step = hi ? 2.05 : 2.6; const clear = (x, z, min) => { let best = 1e9, bs = 0; for (let s = b.s0 - 14; s < b.s0 + b.len + 14; s += 2.5) { path.point(0, s, S); const q = (S.x - x) ** 2 + (S.z - z) ** 2; if (q < best) { best = q; bs = s; } } return best > min * min ? bs : null; };
     for (const d of [-1, 1]) { let c = pick(r, FL); for (let s = a; s < e; s += step) { const f = 1 - path.curve(s) * d * 7; if (f < .5 && r() > f * 1.6) continue; if (r() < .1) c = pick(r, FL);
       put('hedge', mat(d * 7.0, H(s) + .02, -s, Math.PI / 2, [step / 2, .62, .85])); if (r() < .86) put('flower', mat(d * (7.75 + r() * .3), H(s) + .12, -s, r() * 6, 1.15 + r() * .35), C.set(c).clone()); if (r() < (hi ? .75 : .3)) put('flower', mat(d * (8.7 + r() * .6), H(s + 1) + .1, -s - 1, r() * 6, 1.3 + r() * .4), C.set(r() < .6 ? c : pick(r, FL)).clone()); }
-      for (let s = a + 6 + r() * 10; s < e - 4; s += 26 + r() * 8) put('lamp', mat(d * 6.75, H(s) + .1, -s, d > 0 ? Math.PI : 0, 1.15));
+      for (let s = a + 2; s < e - 1; s += 4.4) put('post', mat(d * 6.28, H(s) + .24, -s, 0, 1));
+      for (let s = a + 6 + r() * 10; s < e - 4; s += 24 + r() * 6) put('lamp', mat(d * 6.75, H(s) + .1, -s, d > 0 ? Math.PI : 0, 1.15));
       // chevrons on the outside of every hairpin
       for (let s = a; s < e; s += 5) { const q = path.curve(s); if (Math.abs(q) > .05 && Math.sign(q) === -d) put(q > 0 ? 'chevR' : 'chevL', mat(d * 7.0, H(s) + .45, -s, d > 0 ? -.5 : .5)); } }
     let x0 = 1e9, x1 = -1e9; for (let i = 0; i <= b.len; i += 3) { x0 = Math.min(x0, b.x[i]); x1 = Math.max(x1, b.x[i]); } const z0 = b.z[CFG.crossing], z1 = b.z[b.len];
