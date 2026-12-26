@@ -17,9 +17,15 @@ import { Sound } from './game/audio.js';
 import { makePipeline } from './render/pipeline.js';
 
 const qs = new URLSearchParams(location.search), ui = new UI(), canvas = document.getElementById('c'), D = THREE.MathUtils.degToRad;
+// WebGPU is only used where it has been verified (desktop Chromium). Everything else runs WebGL2, and any
+// WebGPU failure restarts the page once in WebGL2 instead of leaving a blank screen.
+const FB = 'bayrush.nogpu', store = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: k => { try { sessionStorage.setItem(k, '1'); return true; } catch { return false; } } };
+let usingGPU = false, dead = false;
+function trouble(e) { if (dead) return; dead = true; console.error(e); if (usingGPU && !store.get(FB) && store.set(FB)) return location.reload(); ui.fail(e?.message || String(e)); }
+addEventListener('error', e => { if (!window.ready && e.error) trouble(e.error); }); addEventListener('unhandledrejection', e => { if (!window.ready) trouble(e.reason); });
 async function boot() {
   const mobile = matchMedia('(pointer:coarse)').matches; let tier = qs.get('q'); try { tier ||= localStorage.getItem('bayrush.q'); } catch {} tier ||= mobile ? 'mid' : 'high';
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: tier === 'low', forceWebGL: qs.has('webgl'), powerPreference: 'high-performance' }); await renderer.init(); const gpu = !!renderer.backend.isWebGPUBackend; if (!gpu && tier === 'high' && !qs.has('q')) tier = 'mid'; const hi = tier === 'high';
+  const wantGPU = qs.has('webgpu') || (!qs.has('webgl') && !mobile && !store.get(FB) && /Chrome\//.test(navigator.userAgent) && !!navigator.gpu); const renderer = new THREE.WebGPURenderer({ canvas, antialias: tier === 'low', forceWebGL: !wantGPU, powerPreference: 'high-performance' }); usingGPU = wantGPU; await renderer.init(); const gpu = usingGPU = !!renderer.backend.isWebGPUBackend; renderer.onDeviceLost = i => trouble(new Error('GPU ' + (i?.message || 'device lost'))); if (!gpu && tier === 'high' && !qs.has('q')) tier = 'mid'; const hi = tier === 'high';
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .82; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(CFG.cam.fov, 1, .1, 3200);
   // ---- assets
@@ -46,14 +52,15 @@ async function boot() {
   const cp = new THREE.Vector3(), cl = new THREE.Vector3(), tp = new THREE.Vector3(), tl = new THREE.Vector3(); let gy = 0, first = true, blend = 0, bob = 0;
   const rig = dt => { const p = player, portrait = innerHeight > innerWidth, C = CFG.cam, menu = game.phase === 'menu', sp = clamp((game.speed - 10) / 15); blend = damp(blend, menu ? 0 : 1, 2.6, dt); if (first) gy = p.y; gy = damp(gy, p.grounded ? p.y : Math.max(p.y - 1.4, gy > p.y ? p.y : gy), p.grounded ? 11 : 6, dt); const sl = game.path.slope(p.s + 6);
     const back = (portrait ? C.back + .5 : C.back) + sp * .5, look = C.look; tp.set(p.x * .72, gy + C.up + (portrait ? .55 : 0) - sl * back * .55, -p.s + back); tl.set(p.x * .5, gy + 1.05 + sl * look * .85, -p.s - look);
-    if (blend < .995) { const t = blend * blend * (3 - 2 * blend), a = lerp(2.62, 0, t) + (menu ? Math.sin(performance.now() * .00025) * .16 : 0), r = lerp(portrait ? 4.4 : 3.1, back, t); const off = portrait ? 0 : lerp(-.85, 0, t); const c = Math.cos(a), s = Math.sin(a); tp.set(p.x + s * r, p.y + lerp(1.25, C.up, t), -p.s + c * r); tl.lerpVectors(cl.set(p.x + off * c, p.y + lerp(portrait ? .55 : 1.02, 1, t), -p.s - off * s), tl.clone(), t); }
+    if (blend < .995) { const t = blend * blend * (3 - 2 * blend), a = lerp(2.62, 0, t) + (menu ? Math.sin(performance.now() * .00025) * .16 : 0), r = lerp(portrait ? 4.4 : 3.1, back, t); const off = portrait ? 0 : lerp(-.85, 0, t); const c = Math.cos(a), s = Math.sin(a); tp.set(p.x + s * r, p.y + lerp(1.25, C.up, t), -p.s + c * r); tl.lerpVectors(cl.set(p.x + off * c, p.y + lerp(portrait ? .55 : 1.02, 1, t), -p.s - off * s), tl.clone(), t * t * t); }
     cp.copy(tp); if (!menu && p.grounded && !p.dead) bob += dt * game.speed * .75; const sh = game.shake * .12, n = performance.now() * .03; cp.y += Math.sin(bob * 2) * .018 * sp + Math.sin(n * 1.7) * sh; cp.x += Math.sin(n * 2.3) * sh; camera.position.copy(cp); camera.lookAt(tl); camera.rotation.z += -p.vx * .0035 * blend; const f = lerp(C.fov, C.fovMax, sp) + (portrait ? 8 : 0) + (p.grounded ? 0 : 1.5); const nf = lerp(portrait ? 46 : 36, f, blend); camera.fov = first ? nf : damp(camera.fov, nf, 5, dt); camera.updateProjectionMatrix(); first = false; };
   const tick = dt => { game.update(dt); rig(dt); street.flush(player.s); dome.position.copy(camera.position); sun.target.position.set(0, player.y, -player.s - (csm ? 0 : 13)); const tx = 2 * R / sun.shadow.mapSize.x; if (!csm) sun.target.position.z = Math.round(sun.target.position.z / tx) * tx; sun.position.copy(sun.target.position).addScaledVector(sunDir, 95); post.u.speed.value = damp(post.u.speed.value, game.phase === 'run' ? clamp((game.speed - 8) / 14, 0, 1.15) : 0, 4, dt); post.u.hit.value = damp(post.u.hit.value, player.dead ? .5 : game.stumbleT > 4.4 ? .35 : 0, 8, dt); };
-  for (let i = 0; i < 6; i++) street.update(0); tick(1 / 60); await renderer.compileAsync?.(scene, camera).catch(() => {}); post.render(); ui.progress(1); document.getElementById('load').classList.add('off'); setTimeout(() => { document.getElementById('load').hidden = true; }, 600);
-  document.getElementById('menu').hidden = false; document.getElementById('load').hidden = false;
+  for (let i = 0; i < 6; i++) street.update(0); tick(1 / 60); ui.status('準備場景…'); await new Promise(r => setTimeout(r, 60)); post.render(); post.render(); ui.ready = true; ui.menu(game.best); document.getElementById('load').classList.add('off'); setTimeout(() => { document.getElementById('load').hidden = true; }, 600);
+  document.getElementById('load').hidden = false;
   let last = performance.now(), slow = 0, fast = 0, avg = 16; const loop = now => { const raw = clamp(now - last, 0, 100); last = now; if (!raw) return; // the first rAF stamp can predate 'last' avg = avg * .95 + raw * .05; if (avg > 21) slow++; else slow = 0; if (avg < 17.4) fast++; else fast = 0; if (slow > 50 && pr > .8) { pr = Math.max(.8, pr * .87); slow = 0; size(); } else if (fast > 900 && pr < maxPR) { pr = Math.min(maxPR, pr * 1.08); fast = 0; size(); }
     if (qs.has('bot')) { game.bot(); } let dt = Math.min(raw / 1000, .05); const n = dt > .022 ? 2 : 1; for (let i = 0; i < n; i++) i < n - 1 ? game.update(dt / n) : tick(dt / n); post.render(); };
-  if (!qs.has('test')) renderer.setAnimationLoop(loop);
+  let frames = 0; const safe = t => { if (dead) return; try { loop(t); frames++; } catch (e) { renderer.setAnimationLoop(null); trouble(e); } };
+  if (!qs.has('test')) { renderer.setAnimationLoop(safe); setTimeout(() => { if (!frames && !document.hidden) trouble(new Error('畫面沒有開始更新')); }, 8000); }
   Object.assign(window, { __g: { game, player, street, renderer, scene, camera, tick, post, gpu, tier, THREE, step: (n, dt = 1 / 60, bot = true) => { for (let i = 0; i < n; i++) { if (bot) game.bot(); tick(dt); } } }, ready: true });
 }
-boot().catch(e => { console.error(e); ui.fail('載入失敗：' + e.message); });
+boot().catch(trouble);
