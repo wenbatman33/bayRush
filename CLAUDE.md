@@ -8,5 +8,5 @@
 - 不使用 Subway Surfers 的角色、美術、名稱或音樂，全部維持原創或授權素材；新增素材要登記在 `CREDITS.md`。
 - 改動後的檢查：開 `npx vite --port 5199`，再執行
   `python3 tools/play.py 'webgl&q=mid' 420x860 /tmp/m "__g.game.reset(5);__g.game.start();__g.step(330)"`
-  會產生截圖並列出錯誤。`__g.step(n)` 可逐幀推進並由機器人操作。
+  會產生截圖並列出錯誤。這是手動推進，發布前還要用 `tools/live.py` 測真實執行迴圈（曾因此漏掉負時間差的 bug）。`__g.step(n)` 可逐幀推進並由機器人操作。
 - 無頭 Chrome 截不到 WebGPU 畫布，要驗證 WebGPU 需先畫到 RenderTarget 再讀回。

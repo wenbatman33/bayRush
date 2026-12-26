@@ -106,11 +106,11 @@ export class Street {
       const cg = new Geo(); cg.box('sidewalk', d * (RH + 2.15), H(s0 + X) - .1, -(s0 + X) - .05, 4.3, .25, .1); const cm = new THREE.Mesh(cg.build().sidewalk, M.sidewalk); this.scene.add(cm); meshes.push(cm);
     }
     // brick crossing inlay + paint + cable-car rails, one mesh each
-    strip(M.pavers, [-RH, 0, RH], s0 + 4.2, s0 + 11.8, 4, [-.015, .028, -.015]);
+    strip(M.pavers, [-RH, -5.6, -3.6, -1.2, 1.2, 3.6, 5.6, RH], s0 + 4.2, s0 + 11.8, 4, [-.022, -.002, .008, .028, .028, .008, -.002, -.022]);
     const deco = {}; const ribbon = (key, x0, x1, a, b, c, y = .032) => { const D = deco[key] ??= { p: [], n: [], u: [], c: [], i: [] }, n = Math.max(1, Math.ceil((b - a) / 3)); for (let j = 0; j <= n; j++) { const s = a + (b - a) * j / n, cr = x => .02 * Math.max(0, 1 - Math.abs(x) / 6); for (const x of [x0, x1]) { D.p.push(x, H(s) + y + cr(x) - .012, -s); D.n.push(0, 1, 0); D.u.push(x, s); D.c.push(...c); } if (j) { const o = D.p.length / 3 - 4; D.i.push(o, o + 1, o + 3, o, o + 3, o + 2); } } };
     const WH = [.86, .85, .8], YE = [.92, .62, .12]; for (const x of [-1.2, 1.2]) for (let s = s0 + X + 2; s < s0 + B - 6; s += 7) ribbon('paint', x - .06, x + .06, s, s + 3, WH);
     for (const x of [-3.75, 3.75]) ribbon('paint', x - .055, x + .055, s0 + X + 1, s0 + B - 3, WH); for (let x = -RH + .4; x < RH - .3; x += .95) { ribbon('paint', x, x + .5, s0 + 1, s0 + 3.4, WH); ribbon('paint', x, x + .5, s0 + 12.6, s0 + 15, WH); } ribbon('paint', -RH + .3, RH - .3, s0 + B - 1.7, s0 + B - 1.25, WH);
-    for (const L of [-CFG.lane, 0, CFG.lane]) { for (const x of [-.72, .72]) ribbon('rail', L + x - .026, L + x + .026, s0, s0 + B, [.8, .78, .75], .02); ribbon('rail', L - .02, L + .02, s0, s0 + B, [.3, .3, .3], .02); }
+    for (const L of [-CFG.lane, 0, CFG.lane]) { for (const x of [-.72, .72]) ribbon('rail', L + x - .026, L + x + .026, s0, s0 + B, [.8, .78, .75], .034); ribbon('rail', L - .02, L + .02, s0, s0 + B, [.3, .3, .3], .034); }
     if (hi || r() < .5) for (const d of [-1, 1]) if (r() < .5) { const a = s0 + X + 10 + r() * 50; ribbon('paint', d * 6.02 - .1, d * 6.02 + .02, a, a + 9, [.75, .1, .06], .19); }
     for (const [key, D] of Object.entries(deco)) { const g = new THREE.BufferGeometry(); for (const [nm, q, z] of [['position', 'p', 3], ['normal', 'n', 3], ['uv', 'u', 2], ['color', 'c', 3]]) g.setAttribute(nm, new THREE.Float32BufferAttribute(D[q], z)); g.setIndex(D.i); const m = new THREE.Mesh(g, M[key]); m.receiveShadow = true; m.renderOrder = 1; this.scene.add(m); meshes.push(m); }
     // houses

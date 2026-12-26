@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { CFG, clamp, damp, lerp } from './config.js';
 import { makeMaterials, loadTex } from './world/materials.js';
+import { Path } from './world/path.js';
 import { Street } from './world/street.js';
 import { People } from './world/people.js';
 import { Player } from './player/player.js';
@@ -22,6 +23,8 @@ async function boot() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .82; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(CFG.cam.fov, 1, .1, 3200);
   // ---- assets
+  // some embedding hosts forbid fetch(blob:); without createImageBitmap the glTF loader falls back to <img>
+  try { const u = URL.createObjectURL(new Blob(['x'])); await (await fetch(u)).text(); URL.revokeObjectURL(u); } catch { window.createImageBitmap = undefined; }
   let done = 0; const total = 9, step = p => p.then(v => { ui.progress(++done / total); return v; }), gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), G = f => step(gl.loadAsync(`assets/models/${f}.glb`));
   const [M, hero, props, trees, pa, pb, pc, env, sky] = await Promise.all([step(makeMaterials(hi)), G('hero_m'), G('props'), G('trees'), G('ped_a'), G('ped_b'), G('ped_c'), step(new HDRLoader().loadAsync('assets/sky/env.hdr')), step(loadTex('assets/sky/sky.webp', true))]);
   // ---- light: one low warm sun, image-based sky fill
@@ -34,8 +37,8 @@ async function boot() {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(2600, 48, 24, 0, Math.PI * 2, 0, Math.PI * 1130 / 2048), new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false, depthWrite: false })); const sc = texture(sky, uv()).rgb; dome.material.colorNode = mix(color(0xc3d3e2).mul(1.12), sc.pow(1.12).mul(1.5), smoothstep(.015, .2, uv().y)); dome.rotation.y = -spin; dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome);
   scene.fogNode = fog(mix(color(0xc4d2e0), color(0xf0dcc0), smoothstep(.2, 1, positionWorld.sub(cameraPosition).normalize().dot(new THREE.Vector3(sunDir.x, .1, sunDir.z).normalize()))), densityFogFactor(.0021));
   // ---- world
-  const audio = new Sound(), { Path } = await import('./world/path.js'), street = new Street(scene, M, props.scene, trees.scene, new Path(1), hi), player = new Player(hero, M, scene, hi), people = new People(scene, [pa, pb, pc], hi ? 9 : 5), game = new Game({ street, player, people, ui, audio, cam: camera });
-  const post = makePipeline(renderer, scene, camera, tier); const setTier = q => { try { localStorage.setItem('bayrush.q', q); } catch {} const u = new URL(location.href); u.searchParams.delete('q'); location.replace(u); if (qs.has('q')) return; location.reload(); };
+  const audio = new Sound(), street = new Street(scene, M, props.scene, trees.scene, new Path(1), hi), player = new Player(hero, M, scene, hi), people = new People(scene, [pa, pb, pc], hi ? 9 : 5), game = new Game({ street, player, people, ui, audio, cam: camera });
+  const post = makePipeline(renderer, scene, camera, tier); const setTier = q => { try { localStorage.setItem('bayrush.q', q); } catch {} if (!qs.has('q')) return location.reload(); const u = new URL(location.href); u.searchParams.set('q', q); location.replace(u); };
   ui.bind(game, audio, tier, setTier); bindInput(game, canvas);
   // ---- size, dynamic resolution
   const maxPR = Math.min(devicePixelRatio, hi ? 1.75 : tier === 'mid' ? 1.6 : 1.15); let pr = maxPR; const size = () => { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (csm?.mainFrustum) csm.updateFrustums(); }; size(); addEventListener('resize', size);
@@ -48,7 +51,7 @@ async function boot() {
   const tick = dt => { game.update(dt); rig(dt); street.flush(player.s); dome.position.copy(camera.position); sun.target.position.set(0, player.y, -player.s - (csm ? 0 : 13)); const tx = 2 * R / sun.shadow.mapSize.x; if (!csm) sun.target.position.z = Math.round(sun.target.position.z / tx) * tx; sun.position.copy(sun.target.position).addScaledVector(sunDir, 95); post.u.speed.value = damp(post.u.speed.value, game.phase === 'run' ? clamp((game.speed - 8) / 14, 0, 1.15) : 0, 4, dt); post.u.hit.value = damp(post.u.hit.value, player.dead ? .5 : game.stumbleT > 4.4 ? .35 : 0, 8, dt); };
   for (let i = 0; i < 6; i++) street.update(0); tick(1 / 60); await renderer.compileAsync?.(scene, camera).catch(() => {}); post.render(); ui.progress(1); document.getElementById('load').classList.add('off'); setTimeout(() => { document.getElementById('load').hidden = true; }, 600);
   document.getElementById('menu').hidden = false; document.getElementById('load').hidden = false;
-  let last = performance.now(), slow = 0, fast = 0, avg = 16; const loop = now => { const raw = Math.min(100, now - last); last = now; avg = avg * .95 + raw * .05; if (avg > 21) slow++; else slow = 0; if (avg < 17.4) fast++; else fast = 0; if (slow > 50 && pr > .8) { pr = Math.max(.8, pr * .87); slow = 0; size(); } else if (fast > 900 && pr < maxPR) { pr = Math.min(maxPR, pr * 1.08); fast = 0; size(); }
+  let last = performance.now(), slow = 0, fast = 0, avg = 16; const loop = now => { const raw = clamp(now - last, 0, 100); last = now; if (!raw) return; // the first rAF stamp can predate 'last' avg = avg * .95 + raw * .05; if (avg > 21) slow++; else slow = 0; if (avg < 17.4) fast++; else fast = 0; if (slow > 50 && pr > .8) { pr = Math.max(.8, pr * .87); slow = 0; size(); } else if (fast > 900 && pr < maxPR) { pr = Math.min(maxPR, pr * 1.08); fast = 0; size(); }
     if (qs.has('bot')) { game.bot(); } let dt = Math.min(raw / 1000, .05); const n = dt > .022 ? 2 : 1; for (let i = 0; i < n; i++) i < n - 1 ? game.update(dt / n) : tick(dt / n); post.render(); };
   if (!qs.has('test')) renderer.setAnimationLoop(loop);
   Object.assign(window, { __g: { game, player, street, renderer, scene, camera, tick, post, gpu, tier, THREE, step: (n, dt = 1 / 60, bot = true) => { for (let i = 0; i < n; i++) { if (bot) game.bot(); tick(dt); } } }, ready: true });

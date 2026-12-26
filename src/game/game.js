@@ -22,7 +22,7 @@ export class Game {
   // ---------- ground under the runner, including roofs and ramps
   ground = (s, x, y) => {
     let g = this.path.h(s); this.on = null; for (const e of this.street.entities) { if (e.kind !== 'solid' && e.kind !== 'ramp') continue; if (Math.abs(e.x - x) > 1.28) continue; const u = s - (e.s - e.len / 2); if (u < -.15 || u > e.len + .15) continue;
-      const a = this.path.h(e.s - e.len / 2), b = this.path.h(e.s + e.len / 2), h = lerp(a, b, clamp(u / e.len)) + (e.kind === 'ramp' ? e.h * clamp(u / e.len) : e.top); if (y >= h - (e.kind === 'ramp' ? .9 : .5) && h > g) { g = h; this.on = e; } } return g;
+      const a = this.path.h(e.s - e.len / 2), b = this.path.h(e.s + e.len / 2), h = lerp(a, b, clamp(u / e.len)) + (e.kind === 'ramp' ? e.h * clamp(u / e.len) : e.top); if (y >= h - (e.kind === 'ramp' ? 1.55 : .5) && h > g) { g = h; this.on = e; } } return g;
   };
 
   trick(name, pts) { this.combo++; this.comboT = 3.2; const m = Math.min(8, 1 + (this.combo >> 1)); this.mult = m; const v = pts * m * (this.pow.double > 0 ? 2 : 1); this.score += v; this.ui.trick(name, v, m); }
@@ -59,16 +59,20 @@ export class Game {
         if (e.pull) { const k = 1 - Math.exp(-13 * dt); e.x += (p.x - e.x) * k; e.s += (p.s + .4 - e.s) * k + this.speed * dt * .6; e.wy += (p.y + 1 - e.wy) * k; e.y = e.wy - this.path.h(e.s); }
         e.yaw = this.t * 3.6 + e.s * .22; st.move(e); const cy = this.path.h(e.s) + e.y; if (Math.abs(e.s - p.s) < .75 + this.speed * dt && Math.abs(e.x - p.x) < .8 && cy > p.y - .3 && cy < p.y + bodyH + .5) { this.coins += this.pow.double > 0 ? 2 : 1; this.score += 10 * this.mult; this.audio.coin(); this.ui.coin(e, p); st.drop(e); } continue; }
       if (e.kind === 'power') { e.yaw = this.t * 2; st.move(e); if (Math.abs(ds) < .9 && Math.abs(e.x - p.x) < .95 && p.y - this.path.h(p.s) < 1.7) { this.pow[e.type] = CFG.power[e.type]; this.audio.power(); this.ui.trick(NAME[e.type], 0, 0); st.drop(e); } continue; }
-      if (e.kind === 'ramp') continue; const dx = Math.abs(e.x - p.x), front = e.s - e.len / 2, back = e.s + e.len / 2; if (p.s < front - .32 || p.s > back + .2) { if (e.near && p.s > back + .2 && !e.done) { e.done = 1; if (e.near === 2) this.trick('NEAR MISS', 150); else if (e.near === 3) this.trick('SLIDE UNDER', 60); else if (e.near === 4) this.trick('CLEAN JUMP', 60); } continue; }
+      if (e.kind === 'ramp') { // the tall half of a ramp is a wall when approached from the side
+        const u = (p.s - e.s) / e.len + .5; if (u > 0 && u < 1 && this.inv <= 0 && Math.abs(e.x - p.x) < 1.28 && p.y - this.path.h(p.s) < e.h * u - 1.5) { if (this.sideBump()) return this.crash(e); return; } continue; }
+      const dx = Math.abs(e.x - p.x), front = e.s - e.len / 2, back = e.s + e.len / 2; if (p.s < front - .32 || p.s > back + .2) { if (e.near && p.s > back + .2 && !e.done) { e.done = 1; if (e.near === 2) this.trick('NEAR MISS', 150); else if (e.near === 3) this.trick('SLIDE UNDER', 60); else if (e.near === 4) this.trick('CLEAN JUMP', 60); } continue; }
       const wide = e.kind === 'solid' ? 1.02 + .27 : 1.05 + .2; if (dx > wide) { if (dx < wide + .75 && e.kind === 'solid' && p.lt < 1 && p.y < this.path.h(p.s) + e.top) e.near ||= 2; continue; }
       const h = p.y - this.path.h(p.s); if (e.kind === 'low') { if (h > e.top - .22) { e.near = 4; continue; } } else if (e.kind === 'gate') { if (p.low || h > 2.35) { e.near = 3; continue; } } else if (h > e.top - .5) continue;
       if (this.inv > 0) continue;
       // clipped the side while changing lanes: bounce back; a second stumble soon after is a crash
-      if (e.kind === 'solid' && p.s > front + .9 && Math.abs(p.x - p.lane * CFG.lane) > .35) { const b = p.from; p.from = p.lane; p.lane = b; p.lt = 0; this.shake = .8; this.audio.thud(.8); if (this.stumbleT > 0 && this.pow.shield <= 0) return this.crash(e); this.stumbleT = CFG.stumbleWindow; this.inv = .35; this.combo = 0; this.mult = 1; this.ui.warn(); return; }
+      if (e.kind === 'solid' && p.s > front + .9 && Math.abs(p.x - p.lane * CFG.lane) > .35) { if (this.sideBump()) return this.crash(e); return; }
       if (this.pow.shield > 0) { this.pow.shield = 0; this.inv = 1.1; this.shake = 1; this.audio.thud(1); this.ui.trick('護盾抵銷', 0, 0); if (e.kind !== 'solid') st.drop(e); else p.startJump(15, true); return; }
       return this.crash(e);
     }
   }
+  // bounced back into the previous lane; true when a second stumble so soon should end the run
+  sideBump() { const p = this.player, b = p.from; p.from = p.lane; p.lane = b; p.lt = 0; this.shake = .8; this.audio.thud(.8); if (this.stumbleT > 0 && this.pow.shield <= 0) return true; this.stumbleT = CFG.stumbleWindow; this.inv = .35; this.combo = 0; this.mult = 1; this.ui.warn(); return false; }
   crash() { const p = this.player; p.dead = .001; p.slideT = p.rollT = 0; this.kick = this.speed * .35; this.speed = 0; this.shake = 1.6; this.audio.crash(); this.ui.hit(); }
   // Autopilot used by the automated tests and the attract mode: look ahead and pick the clean lane.
   bot() {
