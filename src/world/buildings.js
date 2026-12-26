@@ -1,10 +1,10 @@
 // Procedural San Francisco row houses. Facade faces +Z at z = 0, body runs to -Z, ground at y = 0.
 import { Geo } from './geo.js';
 import { rng } from '../config.js';
-const GLASS = [[.03, .035, .045], [.05, .055, .06], [.42, .38, .31], [.30, .28, .25], [.55, .52, .46], [.03, .04, .05]];
+export const GLASS = [[.03, .035, .045], [.05, .055, .06], [.42, .38, .31], [.30, .28, .25], [.55, .52, .46], [.03, .04, .05]];
 
 // Wall in the local XY plane with rectangular holes, then window joinery inside each hole.
-function wall(g, mat, x0, x1, y0, y1, holes, r, { depth = .2, trim = 'trim' } = {}) {
+export function wall(g, mat, x0, x1, y0, y1, holes, r, { depth = .2, trim = 'trim' } = {}) {
   const xs = [...new Set([x0, x1, ...holes.flatMap(h => [h.x0, h.x1])])].sort((a, b) => a - b), ys = [...new Set([y0, y1, ...holes.flatMap(h => [h.y0, h.y1])])].sort((a, b) => a - b);
   for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) {
     const cx = (xs[i] + xs[i + 1]) / 2, cy = (ys[j] + ys[j + 1]) / 2; if (holes.some(h => cx > h.x0 && cx < h.x1 && cy > h.y0 && cy < h.y1)) continue;
@@ -24,12 +24,12 @@ function wall(g, mat, x0, x1, y0, y1, holes, r, { depth = .2, trim = 'trim' } = 
     if (h.casing !== false) { const w = .13; g.box(trim, a - w / 2, c, .025, w, d - c, .05, 'bu'); g.box(trim, b + w / 2, c, .025, w, d - c, .05, 'bu'); g.box(trim, (a + b) / 2, c - .1, .06, b - a + .38, .1, .16, 'b'); g.box(trim, (a + b) / 2, d, .04, b - a + .3, .16, .08, 'b'); if (h.hood) g.box(trim, (a + b) / 2, d + .16, .09, b - a + .44, .07, .2, 'b'); }
   }
 }
-function cornice(g, x0, x1, y, r, { proj = .55, brackets = true, mat = 'trim' } = {}) {
+export function cornice(g, x0, x1, y, r, { proj = .55, brackets = true, mat = 'trim' } = {}) {
   const w = x1 - x0, x = (x0 + x1) / 2; g.box(mat, x, y - .62, .05, w, .14, .1, 'b'); g.box(mat, x, y - .16, proj / 2, w + .1, .16, proj, 'b'); g.box(mat, x, y, proj / 2 + .06, w + .24, .13, proj + .12, 'b');
   if (brackets) { const n = Math.max(3, Math.round(w / .85)); for (let i = 0; i < n; i++) { const bx = x0 + w * (i + .5) / n; g.box(mat, bx, y - .5, .17, .13, .34, .34, 'bt', .85); } }
 }
 // Canted bay: centre face plus two angled cheeks, stacked over floors.
-function bay(g, mat, cx, y0, floors, fh, r, { w = 2.7, proj = .95, hood = true } = {}) {
+export function bay(g, mat, cx, y0, floors, fh, r, { w = 2.7, proj = .95, hood = true } = {}) {
   const c = w * .56, side = (w - c) / 2, len = Math.hypot(side, proj), an = Math.atan2(proj, side);
   for (let f = 0; f < floors; f++) {
     const y = y0 + f * fh, s = .72, e = fh - .42;
@@ -41,7 +41,7 @@ function bay(g, mat, cx, y0, floors, fh, r, { w = 2.7, proj = .95, hood = true }
     if (f === floors - 1) ring(y + fh, .16, .14);
   }
 }
-function stairs(g, x, w, h, out) { const n = Math.max(3, Math.round(h / .18)); for (let i = 0; i < n; i++) g.box('concrete', x, i * h / n - .0, out - (i + .5) * out / n, w, h / n, out / n + .01, 'bu', .9); for (const s of [-1, 1]) { g.box('concrete', x + s * (w / 2 + .12), -1.5, out / 2, .24, 1.5 + h * .55, out, 'u', .95); g.box('iron', x + s * (w / 2 + .12), h * .55, out - .1, .05, .95, .05); g.box('iron', x + s * (w / 2 + .12), h * .55, .1, .05, 1.2, .05); g.box('iron', x + s * (w / 2 + .12), h * .55 + .95, out / 2, .05, .05, out); } }
+export function stairs(g, x, w, h, out) { const n = Math.max(3, Math.round(h / .18)); for (let i = 0; i < n; i++) g.box('concrete', x, i * h / n - .0, out - (i + .5) * out / n, w, h / n, out / n + .01, 'bu', .9); for (const s of [-1, 1]) { g.box('concrete', x + s * (w / 2 + .12), -1.5, out / 2, .24, 1.5 + h * .55, out, 'u', .95); g.box('iron', x + s * (w / 2 + .12), h * .55, out - .1, .05, .95, .05); g.box('iron', x + s * (w / 2 + .12), h * .55, .1, .05, 1.2, .05); g.box('iron', x + s * (w / 2 + .12), h * .55 + .95, out / 2, .05, .05, out); } }
 
 export function makeBuilding(i) {
   const r = rng(4000 + i * 37), g = new Geo(), kind = ['italianate', 'gable', 'brick', 'marina', 'italianate', 'shop', 'modern', 'brickshop', 'gable', 'tower'][i % 10];
@@ -78,6 +78,6 @@ export function makeBuilding(i) {
   if (kind === 'gable') { const e = .35, ry = H + W * .42; g.tri(mat, [a, H, 0], [b, H, 0], [0, ry, 0]); g.quad('roof', [b + e, H - .2, e], [b + e, H - .2, -D], [0, ry + .1, -D], [0, ry + .1, e]); g.quad('roof', [a - e, H - .2, -D], [a - e, H - .2, e], [0, ry + .1, e], [0, ry + .1, -D]); const L = Math.hypot(W / 2 + e, W * .42 + .3), an = Math.atan2(W * .42 + .3, W / 2 + e); const RZ = t => new (Object.getPrototypeOf(g.m).constructor)().makeRotationZ(t); for (const s of [-1, 1]) { g.at(s * (W / 2 + e), H - .3, e); g.push(RZ(s < 0 ? an : -an)); g.box('trim', -s * L / 2, 0, 0, L, .26, .12); g.pop(); g.pop(); } g.at(0, 0, 0); wall(g, 'trim', -.6, .6, H + .35, H + 1.75, [{ x0: -.42, x1: .42, y0: H + .5, y1: H + 1.6, casing: false }], r, { depth: -.04 }); g.pop(); g.box('trim', 0, H - .16, .1, W + .1, .22, .2, 'b'); }
   else { const pr = kind === 'modern' ? .25 : kind === 'marina' ? .3 : .6; g.quad('dark', [a, H - .05, 0], [b, H - .05, 0], [b, H - .05, -D], [a, H - .05, -D], .9); if (kind === 'marina') { g.quad('tile', [a - .1, H - .1, .7], [b + .1, H - .1, .7], [b + .1, H + .75, -.3], [a - .1, H + .75, -.3]); g.quad('trim', [b, H - .12, 0], [a, H - .12, 0], [a, H - .1, .7], [b, H - .1, .7], .5); g.box(mat, 0, H, -.4, W, .72, .2); } else { cornice(g, a, b, H + .35, r, { proj: pr, brackets: kind !== 'modern', mat: kind === 'brick2' ? 'concrete' : 'trim' }); g.box(mat, 0, H - .3, -.1, W, .7, .2, 'f'); } for (const s of [-1, 1]) g.box(mat, s * (W / 2 - .1), H - .1, -D / 2, .2, .5, D); }
   if (r() < .7) { g.box('brick', b - 1.6, H, -4, .7, 1.7, .9); g.box('concrete', b - 1.6, H + 1.7, -4, .85, .14, 1.05); } if (kind === 'tower' || kind === 'brick') { for (let k = 0; k < 4; k++) g.box('wood', -2 + (k % 2) * 1.5, H, -5 - (k >> 1) * 1.5, .15, 2, .15); g.cyl('darkwood', -1.25, H + 2, -5.75, 1.25, 2.3, 14); g.cyl('roof', -1.25, H + 4.3, -5.75, 1.4, .8, 14, 'y', 1, .05); }
-  return { width: W, kind, mat, parts: g.build() };
+  return { width: W, kind, mat, tints: [mat, mat === 'siding' || mat === 'stucco' ? 'door' : ''], pal: PALETTE[mat], parts: g.build() };
 }
 export const PALETTE = { siding: [0x8fa3b2, 0xd9b36c, 0xe9e0cd, 0xa9bda6, 0xd99f8c, 0x6f8ca6, 0xc9d3d8, 0xb78f7a], stucco: [0xe8d9b9, 0xd8a889, 0xc7d2d4, 0xe3c27d, 0xb8c4b4, 0xe9e4da, 0xd79a90, 0x8e9fae], brick: [0xffffff, 0xe8d8cc, 0xffe2d2], brick2: [0xffffff, 0xe6dcd4] };

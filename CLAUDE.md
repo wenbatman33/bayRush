@@ -18,3 +18,8 @@
 - 手機與非 Chromium 瀏覽器一律走 WebGL2（iPhone 的 WebGPU 曾整片空白）；改動後用 `python3 tools/safari.py <網址> /tmp/s.png` 以 WebKit 測 iPhone。
 - 啟動成本：手機編譯 shader 很慢。材質參數一律用 `uniform()`，不要把常數寫死在節點裡；新增材質後跑 `tools/startup.py`，`link` 應維持在 100 以下。
 - 無頭 Chrome 截不到 WebGPU 畫布，要驗證 WebGPU 需先畫到 RenderTarget 再讀回。
+- 風景：資料全在 `src/world/themes.js`，`path.region(s)` 決定所在區域。新增風景＝一筆 theme、一組建築、一個 `vista.js` 遠景、一座入口門。用 `python3 tools/regions.py out.png` 產生三區對照圖。
+- 路面**不可像田徑跑道**：不畫連續的車道長線，車道只用斷續的石材或短虛線暗示。
+- 表面材質：所有貼圖合成一組 texture array（`surfaces.js`），`Geo` 零件以 `SURF` 名稱上色，經 `fuse()` 併成一次 draw call。新貼圖加進 `tools/pack_layers.mjs` 與 `LAYERS`，兩邊順序與名稱要一致。
+- **離地後不可換道**（`Game.input`），只接受落地前 0.13 秒內的預先輸入；因此車頂末端後方要留足落地距離（`Spawner.vehicle`）。
+- 主角穿寬鬆 T 恤與寬褲、中長髮，不綁襯衫、不戴帽。衣服由 `tools/build_garments.py` 從人物網格裁出。

@@ -11,20 +11,20 @@ export function cableCar() {
   g.box('iron', 0, .22, z1 - .3, W - .5, .1, .25); g.box('iron', 0, .22, z0 + .3, W - .5, .1, .25);
   // enclosed cabin
   const c = z0 + enc / 2; for (const s of [-1, 1]) {
-    g.box('paintRed', s * (hw - .04), .66, c, .08, .86, enc); g.box('gold', s * (hw + .005), .78, c, .012, .03, enc - .16); g.box('gold', s * (hw + .005), 1.36, c, .012, .03, enc - .16); g.box('cream', s * (hw - .02), 1.5, c, .13, .09, enc);
+    g.box('paint1', s * (hw - .04), .66, c, .08, .86, enc); g.box('gold', s * (hw + .005), .78, c, .012, .03, enc - .16); g.box('gold', s * (hw + .005), 1.36, c, .012, .03, enc - .16); g.box('cream', s * (hw - .02), 1.5, c, .13, .09, enc);
     const n = 6; for (let i = 0; i <= n; i++) g.box('wood', s * (hw - .05), 1.55, z0 + .06 + i * (enc - .12) / n, .09, 1.02, .11); for (let i = 0; i < n; i++) { const zz = z0 + .06 + (i + .5) * (enc - .12) / n, w = (enc - .12) / n - .1; g.box('glass', s * (hw - .06), 1.57, zz, .02, .98, w, 'tu', GL); }
-    g.box('paintRed', s * (hw - .04), 2.55, c, .1, .16, enc);
+    g.box('paint1', s * (hw - .04), 2.55, c, .1, .16, enc);
     g.box('gold', s * (hw + .008), 1.0, c, .012, .16, 1.5);
   }
-  for (const z of [z0 + .04, z0 + enc - .04]) { g.box('paintRed', 0, .66, z, W - .1, .86, .08); g.box('cream', 0, 1.5, z, W - .06, .09, .12); for (const x of [-.95, -.33, .33, .95]) g.box('wood', x, 1.55, z, .1, 1.02, .09); for (const x of [-.64, 0, .64]) g.box('glass', x, 1.57, z, .54, .98, .02, 'tu', GL); g.box('paintRed', 0, 2.55, z, W - .1, .16, .1); }
+  for (const z of [z0 + .04, z0 + enc - .04]) { g.box('paint1', 0, .66, z, W - .1, .86, .08); g.box('cream', 0, 1.5, z, W - .06, .09, .12); for (const x of [-.95, -.33, .33, .95]) g.box('wood', x, 1.55, z, .1, 1.02, .09); for (const x of [-.64, 0, .64]) g.box('glass', x, 1.57, z, .54, .98, .02, 'tu', GL); g.box('paint1', 0, 2.55, z, W - .1, .16, .1); }
   // open front: benches, posts, dash
-  const f0 = z0 + enc, fL = L - enc; for (const s of [-1, 1]) { g.box('wood', s * .42, 1.02, f0 + fL / 2 - .2, .46, .07, fL - .9); g.box('wood', s * .2, 1.1, f0 + fL / 2 - .2, .06, .62, fL - .9); g.box('paintRed', s * .42, .66, f0 + fL / 2 - .2, .4, .36, fL - .95); for (let i = 1; i <= 4; i++) { const z = f0 + i * fL / 4 - .1; g.cyl('gold', s * (hw - .08), .66, z, .028, 1.95, 8); } g.box('wood', s * (hw + .1), .42, f0 + fL / 2, .26, .06, fL - .3); }
-  g.box('paintRed', 0, .66, z1 - .07, W - .1, .98, .1); g.box('gold', 0, .8, z1 - .01, W - .4, .03, .015); g.box('gold', 0, 1.5, z1 - .01, W - .4, .03, .015); g.box('cream', 0, 1.62, z1 - .07, W, .08, .16);
+  const f0 = z0 + enc, fL = L - enc; for (const s of [-1, 1]) { g.box('wood', s * .42, 1.02, f0 + fL / 2 - .2, .46, .07, fL - .9); g.box('wood', s * .2, 1.1, f0 + fL / 2 - .2, .06, .62, fL - .9); g.box('paint1', s * .42, .66, f0 + fL / 2 - .2, .4, .36, fL - .95); for (let i = 1; i <= 4; i++) { const z = f0 + i * fL / 4 - .1; g.cyl('gold', s * (hw - .08), .66, z, .028, 1.95, 8); } g.box('wood', s * (hw + .1), .42, f0 + fL / 2, .26, .06, fL - .3); }
+  g.box('paint1', 0, .66, z1 - .07, W - .1, .98, .1); g.box('gold', 0, .8, z1 - .01, W - .4, .03, .015); g.box('gold', 0, 1.5, z1 - .01, W - .4, .03, .015); g.box('cream', 0, 1.62, z1 - .07, W, .08, .16);
   for (const x of [-.98, -.34, .34, .98]) g.box('wood', x, 1.7, z1 - .08, .08, .9, .08); for (const x of [-.66, 0, .66]) g.box('glass', x, 1.7, z1 - .08, .56, .88, .015, 'tu', GL);
   g.cyl('gold', 0, 1.16, z1 + .06, .19, .16, 20, 'z'); g.cyl('lamp', 0, 1.16, z1 + .15, .155, .02, 20, 'z'); for (const x of [-.78, .78]) g.cyl('lamp', x, 2.62, z1 + .02, .06, .04, 12, 'z');
   g.cyl('tail', -.7, 1.0, z0 - .03, .07, .04, 12, 'z'); g.cyl('tail', .7, 1.0, z0 - .03, .07, .04, 12, 'z');
   // roof with clerestory
-  g.box('cream', 0, 2.7, 0, W + .16, .1, L + .2); g.box('paintRed', 0, 2.62, 0, W + .1, .09, L + .1); g.box('wood', 0, 2.8, 0, W - .7, .2, L - 1.1); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) g.box('glass', s * ((W - .7) / 2 + .005), 2.83, -L / 2 + 1.05 + i * .84, .02, .13, .6, 'tu', GL); g.box('cream', 0, 3, 0, W - .5, .12, L - .8); g.box('gold', 0, 2.74, z1 + .1, W, .03, .02);
+  g.box('cream', 0, 2.7, 0, W + .16, .1, L + .2); g.box('paint1', 0, 2.62, 0, W + .1, .09, L + .1); g.box('wood', 0, 2.8, 0, W - .7, .2, L - 1.1); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) g.box('glass', s * ((W - .7) / 2 + .005), 2.83, -L / 2 + 1.05 + i * .84, .02, .13, .6, 'tu', GL); g.box('cream', 0, 3, 0, W - .5, .12, L - .8); g.box('gold', 0, 2.74, z1 + .1, W, .03, .02);
   return g.build();
 }
 export function boxTruck() {
@@ -66,3 +66,13 @@ export function skateboard() { // nose towards -Z, wheels on y = 0
 }
 export function barricade() { const g = new Geo(); for (const s of [-1, 1]) for (const t of [-1, 1]) { g.at(s * .92, 0, 0, 0, t * .24); g.box('trim', 0, 0, 0, .09, 1, .05); g.pop(); } for (const z of [.13, -.13]) { g.box('warn', 0, .62, z * .9, 2.1, .22, .04); g.box('warn', 0, .3, z * 1.5, 2.1, .18, .04); } for (const s of [-1, 1]) g.cyl('lamp', s * .8, .93, 0, .075, .13, 10); return g.build(); }
 export function wedgeCoin() { const g = new THREE.CylinderGeometry(.3, .3, .065, 28).rotateX(Math.PI / 2); return g; }
+
+// ---- regional street furniture
+export function stoneWall() { const g = new Geo(); g.ao = p => Math.min(1, .55 + Math.max(0, p.y) * .7); g.box('stone', 0, -.5, 0, 2, 1.2, .5, 'u'); g.box('cutstone', 0, .7, 0, 2, .11, .62); return g.build(); }
+export function guardRail() { const g = new Geo(); g.box('white', 0, 0, -.06, .11, .78, .11); for (const [y, z] of [[.44, .03], [.5, .06], [.56, .035], [.62, .06], [.68, .03]]) g.box('white', 0, y, z, 2, .06, .05, 'lr', y === .56 ? .7 : 1); return g.build(); }
+export function bollard() { const g = new Geo(); g.cyl('stone', 0, 0, 0, .13, .7, 10, 'y', 1, .1); g.add('cutstone', new THREE.SphereGeometry(.115, 10, 6).translate(0, .72, 0)); return g.build(); }
+export function redPost() { const g = new Geo(); g.cyl('vermilion', 0, 0, 0, .05, .8, 8); g.cyl('white', 0, .56, 0, .053, .1, 8); g.cyl('dark', 0, 0, 0, .09, .04, 8); return g.build(); }
+export function vending() { const g = new Geo(), C = ['geranium', 'signY', 'shutterG', 'white', 'postO', 'paintBlue']; g.box('paint1', 0, .06, 0, 1.05, 1.84, .74); g.box('dark', 0, 0, 0, .95, .06, .65); g.quad('glowwin', [-.44, .96, .375], [.44, .96, .375], [.44, 1.78, .375], [-.44, 1.78, .375], 1, [0, 0, .2, .4]); for (let r = 0; r < 3; r++) for (let q = 0; q < 6; q++) g.cyl(C[(q * 5 + r * 2) % 6], -.37 + q * .148, 1.02 + r * .26, .385, .046, .19, 7); g.box('dark', 0, .26, .37, .78, .28, .02, 'b'); g.box('steel', .36, .66, .375, .14, .2, .02, 'b'); return g.build(); }
+export function portal() { // steel gateway into the American blocks
+  const g = new Geo(), W = 14.8; for (const s of [-1, 1]) { const x = s * W / 2; for (const z of [-.55, .55]) g.box('bridge', x, -3, z, .8, 13.4, .34); for (let k = 0; k < 6; k++) g.box('bridge', x, .4 + k * 1.75, 0, .56, .3, 1); g.box('concrete', x, -3, 0, 1.3, 3.7, 1.8); g.box('bridge', x, 10.4, 0, 1, .4, 1.6); } for (const [y, h] of [[5.6, .9], [8.9, 1.1]]) { g.box('bridge', 0, y, 0, W - .4, .22, 1.1); g.box('bridge', 0, y + h, 0, W - .4, .22, 1.1); const n = 12; for (let k = 0; k < n; k++) { const x = -W / 2 + .6 + (W - 1.2) * (k + .5) / n; for (const z of [-.45, .45]) { g.push(new THREE.Matrix4().makeRotationZ(k % 2 ? .75 : -.75).setPosition(x, y + h / 2 + .1, z)); g.box('bridge', 0, -h * .62, 0, .13, h * 1.24, .09); g.pop(); } } } return g.build(); }
+export const lanternGeo = () => { const L = new THREE.SphereGeometry(.24, 12, 8); L.scale(1, 1.2, 1); return L; };

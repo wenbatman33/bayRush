@@ -49,6 +49,9 @@ for m in mesh.data.materials:
         n = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0], n.inputs['Color']); nt.links.new(n.outputs[0], b.inputs['Normal'])
     m.name = part
 
+if mode == 'hero':
+    import build_garments; build_garments.build(mesh, arm)
+
 # ---- rest data (world space)
 W = arm.matrix_world.copy(); Wr = np.array(W.to_quaternion().to_matrix()); bones = arm.data.bones
 def bn(k): return 'Bip01 '+k

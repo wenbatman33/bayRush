@@ -2,9 +2,10 @@
 // s = metres travelled along it, x = lateral offset (right positive). Net direction is -Z.
 import * as THREE from 'three/webgpu';
 import { CFG, rng, smooth, hardness, lerp } from '../config.js';
+import { ORDER } from './themes.js';
 const X = CFG.crossing, m = new THREE.Matrix4();
 export class Path {
-  constructor(seed = 1) { this.seed = seed; this.blocks = []; }
+  constructor(seed = 1, start = 'us') { this.seed = seed; this.first = Math.max(0, ORDER.indexOf(start)); this.blocks = []; }
   block(k) {
     k = Math.max(0, k);
     while (this.blocks.length <= k) {
@@ -18,7 +19,7 @@ export class Path {
       // heading is a sine, squared off a little so the hairpins hold their angle; half-integer runs end on the axis too
       const head = u => { const q = (u - X - 3) / (n * L); if (q <= 0 || q >= 1) return 0; const env = smooth(0, .09 / n, q) * (1 - smooth(1 - .09 / n, 1, q)), v = Math.sin(q * n * 2 * Math.PI); return A * env * Math.sign(v) * Math.pow(Math.abs(v), lomb ? .86 : 1); };
       for (let j = 1; j <= len; j++) { const u = j - .5, t = head(u); th[j] = head(j); h[j] = h[j - 1] + g * smooth(X - 1, X + 11, u) * (1 - smooth(len - 11, len, u)); x[j] = x[j - 1] + Math.sin(t); z[j] = z[j - 1] - Math.cos(t); }
-      this.blocks.push({ g, h, th, x, z, s0, len, type, A });
+      this.blocks.push({ region: ORDER[(this.first + (i >> 1)) % 3], g, h, th, x, z, s0, len, type, A });
     }
     return this.blocks[k];
   }
@@ -30,6 +31,7 @@ export class Path {
   curve(s) { return (this.heading(s + 1.5) - this.heading(s - 1.5)) / 3; } // 1 / radius, signed
   slope(s) { return (this.h(s + 0.75) - this.h(s - 0.75)) / 1.5; }
   isCrossing(s) { return s - this.at(Math.max(0, s)).s0 < X; }
+  region(s) { return this.at(Math.max(0, s)).region; }
   type(s) { return this.at(Math.max(0, s)).type; }
   tight(a, b) { let k = 0; for (let s = Math.max(0, a); s <= b; s += 3) k = Math.max(k, Math.abs(this.curve(s))); return k; }
   // world position of (x, s); y is left to the caller

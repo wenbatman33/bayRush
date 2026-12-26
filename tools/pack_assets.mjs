@@ -4,13 +4,7 @@ import { NodeIO, Document } from '@gltf-transform/core'; import { ALL_EXTENSIONS
 import { weld, simplify, textureCompress, dedup, prune, join, flatten, meshopt, mergeDocuments, unpartition, dequantize } from '@gltf-transform/functions';
 import { MeshoptSimplifier, MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 const D = process.argv[2], O = 'public/assets'; await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
-const TEX = { asphalt:'asphalt_04', sidewalk:'concrete_pavement', brick:'red_brick', brick2:'brick_wall_10', stucco:'painted_plaster_wall', siding:'white_planks_clean', roof:'roof_slates_02', wood:'oak_wood_planks', darkwood:'dark_wooden_planks', pavers:'brick_pavement_02', linen:'rough_linen', grass:'leafy_grass' };
-let tot=0;
-for (const [k,s] of Object.entries(TEX)) for (const [n,sz,q] of [['diff',1024,80],['nor',1024,84],['arm',512,80]]) {
-  const f=`${D}/t/${s}_${n}.jpg`; if(!fs.existsSync(f)){console.log('missing',f);continue}
-  const o=`${O}/tex/${k}_${n}.webp`; await sharp(f).resize(sz).webp({quality:q}).toFile(o); tot+=fs.statSync(o).size;
-}
-console.log('textures KB',tot>>10);
+// tiling surfaces are packed by pack_layers.mjs
 const P = { concrete_road_barrier:1800, fire_hydrant:1600, street_lamp_01:1800, metal_trash_can:1500, trashbag:900, planter_box_01:900, planter_box_03:900, shrub_02:9000, shrub_03:7000, water_manhole_cover:400, painted_wooden_bench:630, wooden_crate_02:900, cardboard_box_01:700, covered_car:5000, utility_box_02:900, CoffeeCart_01:4000, periwinkle_plant:7000, potted_plant_02:6000, outdoor_table_chair_set_01:2500 };
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
 const out=new Document(); out.createScene('props');

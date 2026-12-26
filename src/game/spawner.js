@@ -11,9 +11,9 @@ export class Spawner {
   vehicle(l, s, chain, diff, noRamp) { // returns end position
     const st = this.st, r = this.r; let a = s; const ramped = !noRamp && r() < .42;
     if (ramped) { st.add('ramp', 'ramp', a + RAMP.L / 2, l, { len: RAMP.L, h: CABLE.H }); a += RAMP.L; }
-    const a0 = a; for (let i = 0; i < chain; i++) { const cc = r() < .72, D = cc ? CABLE : TRUCK; st.add('solid', cc ? 'cable' : 'truck', a + D.L / 2, l, { len: D.L, top: 3.1, yaw: cc ? 0 : Math.PI, color: cc ? this.pick([0xffffff, 0xffffff, 0x6fd0a8, 0x7fb0ff]) : this.pick([0xffffff, 0xffe2a8, 0xb8d4ea]) }); a += D.L + .5; }
+    const a0 = a; for (let i = 0; i < chain; i++) { const cc = r() < .72, D = cc ? CABLE : TRUCK; st.add('solid', cc ? 'cable' : 'truck', a + D.L / 2, l, { len: D.L, top: 3.1, yaw: cc ? 0 : Math.PI, color: this.pick(st.theme(a)[cc ? 'cable' : 'truck']) }); a += D.L + .5; }
     if (ramped || r() < .3) for (let q = a0 + 2; q < a - 1.5; q += 2.1) st.add('coin', 'coin', q, l, { y: 3.1 + .85, scale: 1 });
-    this.busy[l] = a + 2; return a;
+    this.busy[l] = a + 5 + this.v * .6; return a; // a rider dropping off the last roof cannot steer until landing
   }
   coins(l, s, n, arc) { const g = arc ? this.v * .098 : 1.9; if (arc) s += 5.7 - g * (n - 1) / 2; for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1; this.st.add('coin', 'coin', s + i * g, l, { y: .85 + (arc ? 1.75 * (1 - u * u) : 0) }); } }
   // a line of moves in one lane, spaced so each landing sets up the next
@@ -33,7 +33,7 @@ export class Spawner {
     const wall = lv >= 5 && r() < lerp(.25, .6, diff); // both other lanes closed: the only way is over or under
     for (const l of LANES) { if (l === safe || this.busy[l] > s) continue; let q = r(); if (wall && q > .82) q = .6; if (lv < 2 && q >= .72 && q < .82) q = .65;
       if (!lomb && !bent && q < .34 + diff * .18) this.vehicle(l, s + r() * 3, 1 + (r() * (1.6 + diff * 1.6) | 0), diff);
-      else if (!lomb && q < .5 + diff * .1 && this.busy[l] < s - 38 && lv >= 3) { const a = s + 26; st.add('solid', 'cable', a, l, { len: CABLE.L, top: 3.1, v: -(5 + diff * 7), wait: 88, color: 0xffffff }); this.busy[l] = a + 8; }
+      else if (!lomb && q < .5 + diff * .1 && this.busy[l] < s - 38 && lv >= 3) { const a = s + 26; st.add('solid', 'cable', a, l, { len: CABLE.L, top: 3.1, v: -(5 + diff * 7), wait: 88, color: this.pick(st.theme(a).cable) }); this.busy[l] = a + 8; }
       else if (q < .72) { st.add('low', this.pick(['barrier', 'barricade']), s + r() * 4, l, { len: .7, top: .85 }); this.busy[l] = s + 7; } else if (q < .82) { st.add('gate', 'gate', s + r() * 3, l, { len: .4 }); this.busy[l] = s + 6; } else if (q < .9) { st.add('solid', this.pick(['sedan', 'hatch']), s + 3, l, { len: 4.4, top: 1.42, yaw: r() < .5 ? 0 : Math.PI, color: this.pick(CAR_COLORS) }); this.busy[l] = s + 7; } }
     if (this.busy[safe] < s) { const q = r(); if (!bent && r() < .2) this.rail(safe, s + 3); else if (q < .3 + diff * .22 + (wall ? .15 : 0)) { st.add('low', this.pick(['barrier', 'barricade']), s + 5, safe, { len: .7, top: .85 }); this.coins(safe, s + 5 - 5.7, 7, true); this.busy[safe] = s + 8; } else if (lv >= 2 && q < .5 + diff * .22) { st.add('gate', 'gate', s + 5, safe, { len: .4 }); this.coins(safe, s + 2, 4); this.busy[safe] = s + 7; } else if (q < .58) { st.add('solid', this.pick(['sedan', 'hatch']), s + 5, safe, { len: 4.4, top: 1.42, yaw: r() < .5 ? 0 : Math.PI, color: this.pick(CAR_COLORS) }); this.coins(safe, s + 3.5, 3, false); for (const e of st.entities.slice(-3)) { e.y = 1.42 + .85; st.move(e); } this.busy[safe] = s + 9; } else if (q < .9) this.coins(safe, s, 6); }
     if (s - this.lastPower > 210 + r() * 120) { this.lastPower = s; const k = this.pick(['magnet', 'double', 'boots', 'shield']); st.add('power', 'p_' + k, s - 7, safe, { y: 1.05, type: k, spin: true }); }

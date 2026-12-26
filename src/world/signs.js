@@ -1,0 +1,9 @@
+// Shop lettering atlas: eight upright boards (Asia), eight fascia boards (Europe, America). All names invented.
+import { canvasTex } from './materials.js';
+const V = [['拉麵', '#b3201c', '#fff'], ['茶屋', '#24523d', '#f6e9c9'], ['珍奶', '#f3b43a', '#4a2a12'], ['書店', '#1d3f78', '#fff'], ['旅館', '#6b1f5b', '#ffe9b0'], ['居酒屋', '#1b1b1f', '#ff6a3a'], ['藥局', '#f5f5f2', '#0a8a4a'], ['理髮', '#e9e4d8', '#b3201c']];
+const H = [['CAFÉ LUMIÈRE', '#5a1f1f', '#f6e2b4'], ['BOULANGERIE', '#1f3d5a', '#f6e2b4'], ['TRATTORIA', '#2f4a2c', '#f8f0dc'], ['LIBRERIA', '#efe6cf', '#54311c'], ['CORNER DINER', '#c22a2a', '#fff'], ['BAY BOOKS', '#20494f', '#f3e9d2'], ['まる 商店', '#f4f4f0', '#d1361f'], ['好味 食堂', '#d1361f', '#fff4d6']];
+export const signAtlas = () => canvasTex(1024, 1024, (c, w) => {
+  c.textAlign = 'center'; c.textBaseline = 'middle'; V.forEach(([t, b, f], i) => { const x = i * 128; c.fillStyle = b; c.fillRect(x, 0, 128, 512); c.strokeStyle = f; c.lineWidth = 5; c.strokeRect(x + 9, 9, 110, 494); c.fillStyle = f; const n = t.length, s = Math.min(96, 420 / n); c.font = `900 ${s}px "PingFang TC","Hiragino Sans","Noto Sans CJK TC","Noto Sans TC","Microsoft JhengHei",sans-serif`; [...t].forEach((ch, j) => c.fillText(ch, x + 64, 256 + (j - (n - 1) / 2) * s * 1.16)); });
+  H.forEach(([t, b, f], i) => { const x = (i % 2) * 512, y = 512 + (i >> 1) * 128; c.fillStyle = b; c.fillRect(x, y, 512, 128); c.strokeStyle = f; c.lineWidth = 4; c.strokeRect(x + 9, y + 9, 494, 110); c.fillStyle = f; c.font = i > 5 ? '900 66px "PingFang TC","Hiragino Sans","Noto Sans CJK TC",sans-serif' : '700 58px Georgia,"Times New Roman",serif'; c.fillText(t, x + 256, y + 67, 450); });
+});
+const e = .004; export const upright = i => [i / 8 + e, .5 + e, (i + 1) / 8 - e, 1 - e], fascia = i => { const x = (i % 2) * .5, y = .5 - ((i >> 1) + 1) * .125; return [x + e, y + e, x + .5 - e, y + .125 - e]; };
