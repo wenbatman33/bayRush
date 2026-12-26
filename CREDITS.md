@@ -3,7 +3,7 @@
 | 素材 | 來源 | 授權 |
 |---|---|---|
 | 人物模型 | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | MIT |
-| 動作捕捉 | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu)（BVH 版） | 可自由使用，含商用；不可直接轉售原始資料 |
+| 動作捕捉 | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu)（BVH 版，滑板動作為 Subject 134） | 可自由使用，含商用；不可直接轉售原始資料 |
 | 材質、道具、天空 | [Poly Haven](https://polyhaven.com) | CC0 |
 | 樹木 | [EZ-Tree](https://github.com/dgreenheck/ez-tree) 產生 | MIT |
 | 字型 | Anton、Barlow Condensed | SIL OFL 1.1 |

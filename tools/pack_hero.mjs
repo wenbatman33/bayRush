@@ -1,0 +1,3 @@
+// usage: node tools/pack_hero.mjs in.glb out.glb
+import fs from 'fs';import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {dedup,meshopt} from '@gltf-transform/functions';import {MeshoptEncoder} from 'meshoptimizer';
+await MeshoptEncoder.ready;const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder});const d=await io.read(process.argv[2]);await d.transform(dedup(),meshopt({encoder:MeshoptEncoder,level:'medium',quantizePosition:16,quantizeWeight:10}));await io.write(process.argv[3],d);console.log(fs.statSync(process.argv[3]).size>>10,'KB');

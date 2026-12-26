@@ -1,9 +1,9 @@
 // Every number worth tuning lives here.
 export const CFG = {
   lane: 2.4,                 // lane spacing (m)
-  block: 104, crossing: 16,  // city block length, flat intersection length
+  crossing: 16,              // flat intersection length; block lengths live in world/path.js
   roadHalf: 6.1, walkOuter: 10.4,
-  view: 4,                   // blocks kept ahead
+  view: { hi: 330, lo: 220 }, // metres of road built ahead
   speed: { start: 11.5, max: 25, gain: 0.0062 },   // m/s, gained per metre
   gravity: 31, jump: 10.5, bootsJump: 14.2, laneTime: 0.17,
   slide: 0.72, coyote: 0.09, buffer: 0.14,

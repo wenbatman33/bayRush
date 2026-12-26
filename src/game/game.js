@@ -1,6 +1,8 @@
 import { CFG, clamp, damp, lerp } from '../config.js';
 import { Path } from '../world/path.js';
 import { Spawner } from './spawner.js';
+import { TRICKS } from '../player/player.js';
+import * as THREE from 'three/webgpu';
 const NAME = { magnet: '磁鐵', double: '雙倍', boots: '彈跳鞋', shield: '護盾' };
 export class Game {
   constructor({ street, player, people, ui, audio, cam }) { Object.assign(this, { street, player: player, people, ui, audio, cam }); this.sp = new Spawner(street); this.best = 0; try { this.best = +localStorage.getItem('bayrush.best') || 0; } catch {} this.reset(); this.phase = 'menu'; ui.menu(this.best); }
@@ -31,25 +33,30 @@ export class Game {
     const p = this.player, ui = this.ui; this.t += dt;
     if (this.phase === 'pause') return;
     if (this.phase === 'run' && !p.dead) this.run(dt); else if (p.dead) { this.speed = damp(this.speed, 0, 7, dt); p.vy -= CFG.gravity * dt; const g = this.path.h(p.s); p.y = Math.max(g, p.y + p.vy * dt); if (p.y <= g) p.vy = 0; p.s -= this.kick * dt; this.kick = damp(this.kick, 0, 5, dt); if (this.phase === 'run' && p.dead > 1.15) { this.phase = 'over'; const nb = this.score > this.best; if (nb) { this.best = Math.round(this.score); try { localStorage.setItem('bayrush.best', this.best); } catch {} } ui.over(Math.round(this.score), this.coins, Math.round(p.s), this.best, nb); } } else { p.y = this.path.h(p.s); p.vx = 0; }
-    p.slopeNow = this.path.slope(p.s); p.animate(dt, this.speed, this.ground); p.cloth(dt, this.speed); this.street.update(p.s); this.people.update(dt, p.s, this.path); this.shake = damp(this.shake, 0, 6, dt);
+    p.slopeNow = this.path.slope(p.s); p.animate(dt, this.speed, this.ground, this.path); this.sparks(dt); p.cloth(dt, this.speed); this.street.update(p.s); this.people.update(dt, p.s, this.path); this.shake = damp(this.shake, 0, 6, dt);
   }
   run(dt) {
-    const p = this.player, st = this.street, C = CFG; const target = Math.min(C.speed.max, C.speed.start + p.s * C.speed.gain); this.speed = damp(this.speed, target * (this.stumbleT > C.stumbleWindow - .6 ? .72 : 1), 2.2, dt);
+    const p = this.player, st = this.street, C = CFG; const bend = Math.min(1, Math.abs(this.path.curve(p.s + 3)) / .065), target = Math.min(C.speed.max, C.speed.start + p.s * C.speed.gain) * (1 - .27 * bend); this.speed = damp(this.speed, target * (this.stumbleT > C.stumbleWindow - .6 ? .72 : 1), 2.2, dt);
     p.s += this.speed * dt; this.score += this.speed * dt * 10 * this.mult * (this.pow.double > 0 ? 2 : 1); this.sp.update(p.s, this.speed);
     // lateral: eased lane change with real velocity for lean and cloth
     const px = p.x; p.lt = Math.min(1, p.lt + dt / C.laneTime); p.x = damp(p.x, p.lane * C.lane, 15 + this.speed * .25, dt); p.vx = (p.x - px) / dt;
     // vertical
     const hop = this.pow.boots > 0 ? C.bootsJump : C.jump; p.buf -= dt; p.coy = p.grounded ? C.coyote : p.coy - dt;
-    if (p.buf > 0 && p.coy > 0 && !(p.rollT > .25)) { p.buf = p.coy = 0; const slope = this.path.slope(p.s); p.startJump(hop + Math.max(0, slope * this.speed * .5), this.pow.boots > 0); this.audio.jump(); this.jumpS = p.s; }
+    if (p.buf > 0 && p.coy > 0 ) { p.buf = p.coy = 0; const slope = this.path.slope(p.s); p.startJump(hop + Math.max(0, slope * this.speed * .5), this.pow.boots > 0); this.audio.pop(); this.jumpS = p.s; this.dropped = false; }
     const g0 = this.ground(p.s, p.x, p.y);
-    if (p.grounded) { if (g0 < p.y - .55) { p.grounded = false; p.vy = 0; p.air = .12; p.jump = ['jumpA', .3, .665, .93]; this.jumpS = p.s; p.y0 = p.y; } else { p.vy = (g0 - p.y) / dt; p.y = g0; } if (this.on?.kind === 'solid' && this.on.top > 2) { this.roof = (this.roof ?? 0) + this.speed * dt; if (this.roof > 14 && !this.roofed) { this.roofed = true; this.trick('ROOF RIDER', 400); } } else { this.roof = 0; this.roofed = false; } }
-    if (!p.grounded) { p.air += dt; p.vy -= C.gravity * dt; p.y += p.vy * dt; const g = this.ground(p.s, p.x, p.y + .25); if (p.vy < 0 && p.y <= g) { const hard = clamp((-p.vy - 8) / 14); p.y = g; p.grounded = true; p.land = .26; p.landK = .4 + hard; this.audio.land(hard); this.shake = Math.max(this.shake, hard * .5); if (p.rollQ) { p.rollQ = false; p.rollD = p.rollT = .74; p.land = 0; this.audio.slide(); } const d = p.s - this.jumpS; if (d > 13.5) this.trick(d > 22 ? 'MASSIVE AIR' : 'BIG AIR', Math.round(d * 25)); p.vy = 0; } }
+    if (p.grounded) { if (g0 < p.y - .55) { p.grounded = false; p.vy = 0; p.air = .1; p.trick = 0; p.big = false; this.jumpS = p.s; this.dropped = true; } else { p.vy = (g0 - p.y) / dt; p.y = g0; } if (this.on?.kind === 'solid' && this.on.top > 2) { this.roof = (this.roof ?? 0) + this.speed * dt; if (this.roof > 14 && !this.roofed) { this.roofed = true; this.trick('ROOF RIDER', 400); } } else { this.roof = 0; this.roofed = false; } }
+    if (!p.grounded) { p.air += dt; p.vy -= C.gravity * dt; p.y += p.vy * dt; const g = this.ground(p.s, p.x, p.y + .25); if (p.vy < 0 && p.y <= g) { const hard = clamp((-p.vy - 8) / 14); p.y = g; p.grounded = true; p.land = .42; p.landK = .35 + hard; p.state = 'run'; this.audio.clack(hard); if (!this.dropped && p.air > .34) { const [n, v] = TRICKS[p.trick]; this.trick(n, v); } this.shake = Math.max(this.shake, hard * .5); if (p.rollQ) { p.rollQ = false; p.slideT = CFG.slide; p.land = 0; } const d = p.s - this.jumpS; if (d > 17) this.trick(d > 26 ? 'MASSIVE AIR' : 'BIG AIR', Math.round(d * 25)); p.vy = 0; } }
     if (p.slideT > 0) { p.slideT -= dt; } if (p.rollT > 0) p.rollT -= dt;
-    // footsteps
-    if (p.grounded && !p.low) { this.step0 += dt * lerp(3.4, 5, clamp((this.speed - 9) / 16)); if (this.step0 > 1) { this.step0 -= 1; this.audio.step(!!this.on); } }
+    // grinding a rail, rolling noise
+    const was = p.grind; p.grind = p.grounded && this.on?.model === 'grind'; if (p.grind) { if (!was) { this.trick('BOARDSLIDE', 250); this.shake = .25; p.push = 0; } this.score += dt * 900 * this.mult; } this.audio.roll(this.speed, p.grounded, p.grind, this.path.type(p.s) === 'lombard' && !this.path.isCrossing(p.s));
     this.collide(dt); for (const k in this.pow) if (this.pow[k] > 0) this.pow[k] -= dt; if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) { this.combo = 0; this.mult = 1; } } this.stumbleT -= dt; this.inv -= dt;
     this.ui.tick(this, NAME); this.audio.wind(this.speed / C.speed.max, !p.grounded);
   }
+  sparks(dt) { // hot streaks thrown back from the trucks while grinding
+    const p = this.player, pool = this.street.pools.spark, L = this.sp_ ??= []; if (p.grind) for (let i = 0; i < 2 && L.length < 26; i++) { const e = { s: p.s + (Math.random() - .5) * .2, x: p.x + (Math.random() - .5) * .5, y: p.y + .05, vx: (Math.random() - .5) * 5, vy: 1 + Math.random() * 3, vs: this.speed * (.35 + Math.random() * .4), t: .35 + Math.random() * .3 }; e.i = pool.add(this.path.bend(this.sm(e))); L.push(e); }
+    for (let i = L.length - 1; i >= 0; i--) { const e = L[i]; e.t -= dt; if (e.t <= 0) { pool.remove(e.i); L.splice(i, 1); continue; } e.vy -= 12 * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.s += e.vs * dt; pool.set(e.i, this.path.bend(this.sm(e))); }
+  }
+  sm(e) { return new THREE.Matrix4().makeRotationX(-Math.atan2(e.vy, e.vs) * .6).setPosition(e.x, e.y, -e.s); }
   collide(dt) {
     const p = this.player, st = this.street, mag = this.pow.magnet > 0; const bodyH = p.low ? .78 : 1.68;
     for (let i = st.entities.length - 1; i >= 0; i--) {
@@ -61,7 +68,7 @@ export class Game {
       if (e.kind === 'power') { e.yaw = this.t * 2; st.move(e); if (Math.abs(ds) < .9 && Math.abs(e.x - p.x) < .95 && p.y - this.path.h(p.s) < 1.7) { this.pow[e.type] = CFG.power[e.type]; this.audio.power(); this.ui.trick(NAME[e.type], 0, 0); st.drop(e); } continue; }
       if (e.kind === 'ramp') { // the tall half of a ramp is a wall when approached from the side
         const u = (p.s - e.s) / e.len + .5; if (u > 0 && u < 1 && this.inv <= 0 && Math.abs(e.x - p.x) < 1.28 && p.y - this.path.h(p.s) < e.h * u - 1.5) { if (this.sideBump()) return this.crash(e); return; } continue; }
-      const dx = Math.abs(e.x - p.x), front = e.s - e.len / 2, back = e.s + e.len / 2; if (p.s < front - .32 || p.s > back + .2) { if (e.near && p.s > back + .2 && !e.done) { e.done = 1; if (e.near === 2) this.trick('NEAR MISS', 150); else if (e.near === 3) this.trick('SLIDE UNDER', 60); else if (e.near === 4) this.trick('CLEAN JUMP', 60); } continue; }
+      const dx = Math.abs(e.x - p.x), front = e.s - e.len / 2, back = e.s + e.len / 2; if (p.s < front - .32 || p.s > back + .2) { if (e.near && p.s > back + .2 && !e.done) { e.done = 1; if (e.near === 2) this.trick('NEAR MISS', 150); else if (e.near === 3) this.trick('LIMBO', 60); else if (e.near === 4) this.trick('CLEARED', 60); } continue; }
       const wide = e.kind === 'solid' ? 1.02 + .27 : 1.05 + .2; if (dx > wide) { if (dx < wide + .75 && e.kind === 'solid' && p.lt < 1 && p.y < this.path.h(p.s) + e.top) e.near ||= 2; continue; }
       const h = p.y - this.path.h(p.s); if (e.kind === 'low') { if (h > e.top - .22) { e.near = 4; continue; } } else if (e.kind === 'gate') { if (p.low || h > 2.35) { e.near = 3; continue; } } else if (h > e.top - .5) continue;
       if (this.inv > 0) continue;
@@ -73,7 +80,7 @@ export class Game {
   }
   // bounced back into the previous lane; true when a second stumble so soon should end the run
   sideBump() { const p = this.player, b = p.from; p.from = p.lane; p.lane = b; p.lt = 0; this.shake = .8; this.audio.thud(.8); if (this.stumbleT > 0 && this.pow.shield <= 0) return true; this.stumbleT = CFG.stumbleWindow; this.inv = .35; this.combo = 0; this.mult = 1; this.ui.warn(); return false; }
-  crash() { const p = this.player; p.dead = .001; p.slideT = p.rollT = 0; this.kick = this.speed * .35; this.speed = 0; this.shake = 1.6; this.audio.crash(); this.ui.hit(); }
+  crash() { const p = this.player; p.dead = .001; p.slideT = p.rollT = 0; this.kick = this.speed * .35; this.speed = 0; this.shake = 1.6; this.audio.roll(0, false, false); this.audio.crash(); this.ui.hit(); }
   // Autopilot used by the automated tests and the attract mode: look ahead and pick the clean lane.
   bot() {
     const p = this.player; if (this.phase !== 'run' || p.dead) return; const look = this.speed * .95 + 4, E = this.street.entities, haz = (l) => { let d = 99, k = null; for (const e of E) if (e.kind !== 'coin' && e.kind !== 'power' && e.lane === l) { const f = e.s - e.len / 2 - p.s, b = e.s + e.len / 2 - p.s; if (e.kind === 'ramp') { if (f < look && b > -.5) return { d: 80, k: null }; continue; } if (b > -.6 && f < d) { if (e.kind === 'solid' && p.y > this.path.h(p.s) + e.top - .5) continue; d = f; k = e; } } return { d, k }; };

@@ -32,7 +32,7 @@ export async function makeMaterials(hi) {
   M.roof = pbr('roof', 3, { gain: .75, sat: .5 });
   M.wood = pbr('wood', 1.6, { gain: .85, grime: .1 });
   M.darkwood = pbr('darkwood', 2.2, { gain: 1.1, grime: .1 });
-  M.grass = pbr('grass', 2.5, { gain: .8, tint: 0xa8d070 });
+  M.grass = pbr('grass', 3.7, { gain: 1.25, sat: .85, tint: 0x9fd07a, grime: .35 });
   M.trim = pbr('stucco', 5, { gain: 1.9, sat: .1, grime: .1, bump: .4, rough: .8 });
   M.door = pbr('siding', 1.1, { gain: 1.3, sat: .2, grime: .1, rough: .7 });
   M.glass = new THREE.MeshStandardNodeMaterial({ roughness: .06, metalness: 0, envMapIntensity: 2.2 });
@@ -42,6 +42,8 @@ export async function makeMaterials(hi) {
   M.carpaint = hi ? new THREE.MeshPhysicalNodeMaterial({ roughness: .42, metalness: .25, clearcoat: 1, clearcoatRoughness: .04 }) : new THREE.MeshStandardNodeMaterial({ roughness: .24, metalness: .2 }); M.carpaint.envMapIntensity = 1.4;
   M.carglass = new THREE.MeshStandardNodeMaterial({ color: 0x0b0e11, roughness: .05, metalness: .4, envMapIntensity: 1.8 }); M.headlamp = new THREE.MeshStandardNodeMaterial({ color: 0xe8eef2, roughness: .08, metalness: .5, emissive: 0x444a50 });
   M.paintRed = flat(0x8f1410, .28, .1); M.paintBlue = flat(0x14406e, .28, .1); M.cream = flat(0xe9dcb8, .4); M.gold = flat(0xd9a441, .25, .9); M.rubber = flat(0x141414, .9);
+  M.grip = flat(0x17181b, .96); M.wheel = flat(0xf3ead6, .45); M.signY = flat(0xf2b410, .5);
+  const da = canvasTex(128, 512, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ff5a1f'); g.addColorStop(.55, '#ffb52e'); g.addColorStop(1, '#19a6a0'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff6e4'; c.lineWidth = 9; for (let i = 0; i < 5; i++) { c.beginPath(); for (let x = -10; x <= w + 10; x += 6) c.lineTo(x, 330 + i * 26 + Math.sin(x * .07 + i) * 9); c.stroke(); } c.fillStyle = '#fff6e4'; c.beginPath(); c.arc(w / 2, 190, 36, 0, 7); c.fill(); c.fillStyle = '#16181d'; c.save(); c.translate(w / 2, 262); c.font = 'italic 900 40px Arial Black, Arial, sans-serif'; c.textAlign = 'center'; c.fillText('BAY', 0, 0); c.restore(); }); M.deckart = new THREE.MeshStandardNodeMaterial({ map: da, roughness: .38 });
   M.truck = flat(0xf1efe8, .42); M.lamp = new THREE.MeshStandardNodeMaterial({ emissive: 0xffe2a8, emissiveIntensity: 3, color: 0xffffff }); M.tail = new THREE.MeshStandardNodeMaterial({ emissive: 0xff2a14, emissiveIntensity: 2, color: 0x500000 });
   M.warn = new THREE.MeshStandardNodeMaterial({ roughness: .5 }); { const s = uv().x.add(uv().y).mul(2.6).fract(); M.warn.colorNode = mix(color(0xf4efe6), color(0xe8490f), smoothstep(.48, .52, s)); }
   M.tile = pbr('roof', 2.4, { gain: 1.3, sat: .3, tint: 0xd06a48 });

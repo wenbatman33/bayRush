@@ -47,7 +47,21 @@ export function ramp(h) { // loading ramp climbing toward -Z (the way the player
 }
 export function gate() { // road-works gantry: slide under
   const g = new Geo(); for (const s of [-1, 1]) { g.box('steel', s * 1.08, 0, 0, .08, 2.5, .08); g.box('steel', s * 1.08, 0, 0, .1, .07, 1.1); g.at(s * 1.08, 0, 0); for (const t of [-1, 1]) g.quad('steel', [-.03, 0, t * .5], [.03, 0, t * .5], [.03, .9, 0], [-.03, .9, 0]); g.pop(); g.cyl('lamp', s * 1.08, 2.5, 0, .08, .14, 10); }
-  g.box('warn', 0, 1.18, 0, 2.2, .34, .07); g.box('warn', 0, 1.66, 0, 2.2, .34, .07); g.box('sign', 0, 2.08, .0, 1.5, .42, .05); return g.build();
+  g.box('warn', 0, 1.34, 0, 2.2, .3, .07); g.box('warn', 0, 1.72, 0, 2.2, .3, .07); g.box('sign', 0, 2.08, .0, 1.5, .42, .05); return g.build();
+}
+export function chevron(k) { // black-on-yellow curve arrow, k = 1 points +X, -1 points -X
+  const g = new Geo(); g.box('steel', 0, -.5, -.03, .06, 1.1, .05); g.box('dark', 0, .32, -.012, .84, .84, .02); g.box('signY', 0, .36, 0, .76, .76, .02, 'b');
+  for (const s of [-1, 1]) for (const x of [-.2, .08]) { const y = .74, a = [k * (x - .06), y - s * .3, .014], b = [k * (x + .14), y - s * .3, .014], c = [k * (x + .3), y, .014], d = [k * (x + .1), y, .014]; s * k > 0 ? g.quad('dark', a, b, c, d) : g.quad('dark', d, c, b, a); } return g.build();
+}
+export const GRIND = { L: 7.2, H: .46 };
+export function grindRail() { const g = new Geo(), { L, H } = GRIND; g.cyl('steel', 0, H - .045, 0, .045, L, 12, 'z'); for (let i = 0; i < 5; i++) { const z = -L / 2 + .3 + i * (L - .6) / 4; g.cyl('iron', 0, 0, z, .03, H - .05, 8); g.box('iron', 0, 0, z, .3, .02, .16); } for (const s of [-1, 1]) g.cyl('paintRed', 0, H - .045, s * (L / 2 - .12), .05, .24, 12, 'z'); return g.build(); }
+export function skateboard() { // nose towards -Z, wheels on y = 0
+  const g = new Geo(), L = .82, W = .208, y0 = .098, N = 22, T = .013, at = (z) => { const a = Math.max(0, Math.abs(z) - .27), k = a * a * 1.9 + a * .12; return y0 + k; }, hw = z => { const a = Math.max(0, Math.abs(z) - (L / 2 - W / 2)); return Math.sqrt(Math.max(0, (W / 2) ** 2 - a * a)) || .004; };
+  for (let i = 0; i < N; i++) { const a = -L / 2 + L * i / N, b = -L / 2 + L * (i + 1) / N, A = hw(a), B = hw(b), ya = at(a), yb = at(b), v = z => z / L + .5;
+    g.quad('grip', [-B, yb + T, b], [B, yb + T, b], [A, ya + T, a], [-A, ya + T, a]); { const P = g.part('deckart'), o = P.p.length / 3; g.quad('deckart', [-A, ya, a], [A, ya, a], [B, yb, b], [-B, yb, b]); P.u.splice(o * 2, 8, .5 - A / W, v(a), .5 + A / W, v(a), .5 + B / W, v(b), .5 - B / W, v(b)); }
+    for (const s of [-1, 1]) { const q = [[s * A, ya, a], [s * B, yb, b], [s * B, yb + T, b], [s * A, ya + T, a]]; g.quad('wood', ...(s < 0 ? q : [q[1], q[0], q[3], q[2]])); } }
+  for (const z of [-.215, .215]) { g.box('steel', 0, .07, z, .055, .03, .085); g.box('steel', 0, .036, z, .15, .026, .032); g.cyl('steel', 0, .03, z, .006, .235, 8, 'x'); for (const s of [-1, 1]) { g.cyl('wheel', s * .098, .03, z, .03, .036, 18, 'x'); g.cyl('steel', s * .1172, .03, z, .011, .003, 10, 'x'); } for (const x of [-.022, .022]) for (const k of [-.026, .026]) g.box('steel', x, y0 + T, z + k, .007, .002, .007); }
+  return g.build();
 }
 export function barricade() { const g = new Geo(); for (const s of [-1, 1]) for (const t of [-1, 1]) { g.at(s * .92, 0, 0, 0, t * .24); g.box('trim', 0, 0, 0, .09, 1, .05); g.pop(); } for (const z of [.13, -.13]) { g.box('warn', 0, .62, z * .9, 2.1, .22, .04); g.box('warn', 0, .3, z * 1.5, 2.1, .18, .04); } for (const s of [-1, 1]) g.cyl('lamp', s * .8, .93, 0, .075, .13, 10); return g.build(); }
 export function wedgeCoin() { const g = new THREE.CylinderGeometry(.3, .3, .065, 28).rotateX(Math.PI / 2); return g; }

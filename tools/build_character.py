@@ -8,9 +8,9 @@ from bvh import load, fk
 raw, name, out, mode = sys.argv[1:5]; TEX = int(sys.argv[5]) if len(sys.argv) > 5 else 1024
 C = np.array([[1,0,0],[0,0,-1],[0,1,0]], float)          # BVH Y-up -> Blender Z-up
 # clip: file, start, end (120 fps), options
-CLIPS = dict(
-  run=('127_06',None,None,'loop'), jumpA=('127_25',52,172,'air'), jumpB=('127_26',56,176,'air'), leap=('49_04',148,236,'air'),
-  slide=('128_09',84,171,''), roll=('127_23',44,226,''), fall=('90_18',68,168,''), idle=('127_37',0,100,'pingpong'))
+CLIPS = dict(   # CMU subject 134 is a real skateboarder (goofy: right foot forward, left foot pushes)
+  ride=('134_02',200,258,'pingpong travel'), push=('134_02',40,170,'travel'), carveL=('134_07',206,238,'pingpong travel'), carveR=('134_08',176,216,'pingpong travel'),
+  duck=('134_01',170,300,'travel'), jump=('134_05',200,322,'travel'), fall=('90_18',68,168,''))
 if mode == 'ped': CLIPS = dict(walk=('16_15',None,None,'loop'), idle=('90_16',0,220,'pingpong'))
 MAP = {'Spine':'Hips','Spine1':'LowerBack','Spine2':'Spine1','Neck':'Neck','Head':'Head',
  **{f'{s} {t}':f'{S}{b}' for s,S in(('L','Left'),('R','Right')) for t,b in(('Clavicle','Shoulder'),('UpperArm','Arm'),('Forearm','ForeArm'),('Hand','Hand'),('Thigh','UpLeg'),('Calf','Leg'),('Foot','Foot'),('Toe0','ToeBase'))}}
@@ -77,8 +77,9 @@ for clip,(f,s,e,opt) in CLIPS.items():
     k = legT/(np.linalg.norm(P0[ix['LeftUpLeg']]-P0[ix['LeftLeg']])+np.linalg.norm(P0[ix['LeftLeg']]-P0[ix['LeftFoot']]))
     # heading: travel direction for locomotion, hip facing otherwise -> rotate to -Y
     d = P[min(len(P)-1,e),0]-P[s,0]; d[2]=0
-    if np.linalg.norm(d)*k < .8 or clip in('fall','idle'):
+    if 'travel' not in opt and (np.linalg.norm(d)*k < .8 or clip in('fall','idle')):
         d = np.cross(P[s,ix['LeftUpLeg']]-P[s,ix['RightUpLeg']],[0,0,1.]); d[2]=0
+    if clip in('push','duck','jump'): d=P[s+40,0]-P[s,0]; d[2]=0   # heading at the start of the move
     d/=np.linalg.norm(d); ang=np.arctan2(-1,0)-np.arctan2(d[1],d[0]); ca,sa=np.cos(ang),np.sin(ang); Y=np.array([[ca,-sa,0],[sa,ca,0],[0,0,1]])
     # rest pose heading (CMU T-pose faces +Z => -Y after conversion)
     feet=[ix[n] for n in('LeftToeBase','RightToeBase','LeftFoot','RightFoot','LeftToeBase_end','RightToeBase_end')]
@@ -136,7 +137,7 @@ for clip,(f,s,e,opt) in CLIPS.items():
                 wq=Quaternion().slerp(dq,abs(w)) if w>0 else Quaternion().slerp(dq.inverted(),abs(w))
                 np_[nme]=np.array(wq.to_matrix())@pose[nme]
             key(fi,np_,h+(h0-h1)*w)
-    elif opt=='pingpong':
+    elif 'pingpong' in opt:
         for fi in range(2*n-1):
             i=fi if fi<n else 2*n-2-fi; key(fi,*frames[i])
     else:
