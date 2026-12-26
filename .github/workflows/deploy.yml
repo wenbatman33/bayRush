@@ -38,5 +38,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Pages 來源若仍是「Deploy from a branch」，GitHub 會同時上線未打包的原始碼；等它跑完再覆蓋。
+      # 來源改成「GitHub Actions」後即可刪除這一步。
+      - run: sleep 90
       - id: deployment
         uses: actions/deploy-pages@v4
