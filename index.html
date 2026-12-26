@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Bay Rush 灣區狂奔</title>
+<meta name="claude:search" content="Bay Rush is a 3D endless runner game. The player sprints down steep San Francisco style streets, switching between three lanes, jumping barriers, sliding under gates, running on cable car roofs and collecting coins. Realistic sunlit city with row houses, trees and flowers. Similar in genre to subway running games. Works with touch swipes and keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#d8450f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e8490f'/%3E%3Cpath d='M4 23Q16 3 28 23' stroke='%23fff6e4' stroke-width='3.4' fill='none'/%3E%3Cpath d='M3 24h26' stroke='%23fff6e4' stroke-width='3.4'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Bay Rush 遊戲畫面"></canvas>
+<div id="ui">
+  <section id="load"><h1>BAY RUSH</h1><p id="loadt">載入街區 0%</p><i><b id="bar"></b></i></section>
+  <section id="menu" hidden><h1>BAY<br>RUSH</h1><p class="sub">灣區狂奔</p><button id="go">開始跑</button><p id="best"></p><p class="help touch">左右滑換道，上滑跳躍，下滑滑鏟</p><p class="help keys">← → 換道，↑ 或空白鍵跳躍，↓ 滑鏟，P 暫停</p></section>
+  <section id="hud" hidden><div id="tl"><strong id="score">0</strong><span id="mult"></span><i id="combo"><b></b></i><div id="coins"><em></em><span>0</span></div></div><div id="pw"></div><div id="br"><strong id="spd">0</strong><small>KM/H</small><div id="dist">0 m</div></div><div id="trick"><b></b><span></span></div><button id="pauseb" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button></section>
+  <section id="paused" hidden><h2>暫停</h2><button id="resume">繼續</button><button id="snd" class="alt">音效：開</button><button id="q" class="alt">畫質</button><button id="quit" class="alt">回到首頁</button></section>
+  <section id="over" hidden><h2 id="ot">撞上了</h2><strong id="os">0</strong><p id="od"></p><button id="again">再跑一次</button><button id="home" class="alt">回到首頁</button></section>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

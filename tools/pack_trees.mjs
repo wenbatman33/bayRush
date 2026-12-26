@@ -1,0 +1,3 @@
+import sharp from 'sharp';import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {textureCompress,meshopt,prune} from '@gltf-transform/functions';import {MeshoptEncoder} from 'meshoptimizer';import fs from 'fs';
+await MeshoptEncoder.ready;const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder});const d=await io.read('/tmp/trees.glb');
+await d.transform(textureCompress({encoder:sharp,targetFormat:'webp',resize:[512,512],quality:85}),prune(),meshopt({encoder:MeshoptEncoder,level:'medium'}));await io.write('public/assets/models/trees.glb',d);console.log(fs.statSync('public/assets/models/trees.glb').size>>10,'KB')

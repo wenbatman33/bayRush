@@ -1,0 +1,10 @@
+<!doctype html><script type=module>
+import * as T from 'three'; import {Tree} from '@dgreenheck/ez-tree'; import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+window.make=async()=>{const root=new T.Group(),info=[];await new Promise(r=>setTimeout(r,4000));
+ for(const [n,p,seed,h,cnt,size] of [['tree_a','Ash Small',11,6.2,30,1.5],['tree_b','Oak Small',5,5.6,30,1.5],['tree_c','Aspen Small',7,7.4,30,1.35]]){
+  const t=new Tree();t.loadPreset(p);t.options.seed=seed;t.options.bark.textured=true;t.options.leaves.count=cnt;t.options.leaves.size*=size;
+  for(const l of [0,1,2,3]){if(t.options.branch.sections[l])t.options.branch.sections[l]=Math.min(t.options.branch.sections[l],[8,5,4,3][l]);if(t.options.branch.segments[l])t.options.branch.segments[l]=[7,5,3,3][l]}
+  t.generate();const b=new T.Box3().setFromObject(t),s=h/(b.max.y-b.min.y);
+  const g=new T.Group();g.name=n;for(const m of [t.branchesMesh,t.leavesMesh]){const ge=m.geometry.clone().scale(s,s,s);const o=m.material;const mt=new T.MeshStandardMaterial({map:o.map,normalMap:m===t.branchesMesh?o.normalMap:null,roughness:.9,color:o.color,alphaTest:m===t.leavesMesh?.5:0,side:m===t.leavesMesh?2:0});const x=new T.Mesh(ge,mt);x.name=n+(m===t.leavesMesh?'_leaf':'_bark');g.add(x);info.push(n,ge.index.count/3)}
+  root.add(g)}
+ const buf=await new GLTFExporter().parseAsync(root,{binary:true,maxTextureSize:512});let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return {info,b:btoa(s)}};window.ready=1</script>

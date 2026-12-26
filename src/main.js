@@ -1,0 +1,56 @@
+import './style.css';
+import * as THREE from 'three/webgpu';
+import { positionWorld, cameraPosition, color, fog, mix, smoothstep, float, texture, uv, densityFogFactor } from 'three/tsl';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
+import { CFG, clamp, damp, lerp } from './config.js';
+import { makeMaterials, loadTex } from './world/materials.js';
+import { Street } from './world/street.js';
+import { People } from './world/people.js';
+import { Player } from './player/player.js';
+import { Game } from './game/game.js';
+import { UI, bindInput } from './game/ui.js';
+import { Sound } from './game/audio.js';
+import { makePipeline } from './render/pipeline.js';
+
+const qs = new URLSearchParams(location.search), ui = new UI(), canvas = document.getElementById('c'), D = THREE.MathUtils.degToRad;
+async function boot() {
+  const mobile = matchMedia('(pointer:coarse)').matches; let tier = qs.get('q'); try { tier ||= localStorage.getItem('bayrush.q'); } catch {} tier ||= mobile ? 'mid' : 'high';
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: tier === 'low', forceWebGL: qs.has('webgl'), powerPreference: 'high-performance' }); await renderer.init(); const gpu = !!renderer.backend.isWebGPUBackend; if (!gpu && tier === 'high' && !qs.has('q')) tier = 'mid'; const hi = tier === 'high';
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .82; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(CFG.cam.fov, 1, .1, 3200);
+  // ---- assets
+  let done = 0; const total = 9, step = p => p.then(v => { ui.progress(++done / total); return v; }), gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), G = f => step(gl.loadAsync(`assets/models/${f}.glb`));
+  const [M, hero, props, trees, pa, pb, pc, env, sky] = await Promise.all([step(makeMaterials(hi)), G('hero_m'), G('props'), G('trees'), G('ped_a'), G('ped_b'), G('ped_c'), step(new HDRLoader().loadAsync('assets/sky/env.hdr')), step(loadTex('assets/sky/sky.webp', true))]);
+  // ---- light: one low warm sun, image-based sky fill
+  const az = D(CFG.sun.azimuth), el = D(CFG.sun.elevation), sunDir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); // azimuth from straight ahead, clockwise
+  env.mapping = THREE.EquirectangularReflectionMapping; const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(env).texture; scene.environmentIntensity = .62; const spin = az - (.588 - .5) * Math.PI * 2 ; scene.environmentRotation.y = -spin;
+  const sun = new THREE.DirectionalLight(CFG.sun.color, CFG.sun.intensity); sun.castShadow = true; sun.shadow.mapSize.setScalar(hi ? 2048 : tier === 'mid' ? 2048 : 1024); const cam = sun.shadow.camera; const R = hi ? 30 : 24; Object.assign(cam, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 190 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .035; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
+  let csm = null; if (hi) { csm = new CSMShadowNode(sun, { cascades: 3, maxFar: 170, mode: 'custom', customSplitsCallback: (n, near, far, br) => br.push(.09, .32, 1), lightMargin: 90 }); sun.shadow.shadowNode = csm; }
+  const hemi = new THREE.HemisphereLight(0xa9c8ee, 0x9a8468, .55); scene.add(hemi);
+  // ---- sky dome (photographic) and aerial perspective
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(2600, 48, 24, 0, Math.PI * 2, 0, Math.PI * 1130 / 2048), new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false, depthWrite: false })); const sc = texture(sky, uv()).rgb; dome.material.colorNode = mix(color(0xc3d3e2).mul(1.12), sc.pow(1.12).mul(1.5), smoothstep(.015, .2, uv().y)); dome.rotation.y = -spin; dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome);
+  scene.fogNode = fog(mix(color(0xc4d2e0), color(0xf0dcc0), smoothstep(.2, 1, positionWorld.sub(cameraPosition).normalize().dot(new THREE.Vector3(sunDir.x, .1, sunDir.z).normalize()))), densityFogFactor(.0021));
+  // ---- world
+  const audio = new Sound(), { Path } = await import('./world/path.js'), street = new Street(scene, M, props.scene, trees.scene, new Path(1), hi), player = new Player(hero, M, scene, hi), people = new People(scene, [pa, pb, pc], hi ? 9 : 5), game = new Game({ street, player, people, ui, audio, cam: camera });
+  const post = makePipeline(renderer, scene, camera, tier); const setTier = q => { try { localStorage.setItem('bayrush.q', q); } catch {} const u = new URL(location.href); u.searchParams.delete('q'); location.replace(u); if (qs.has('q')) return; location.reload(); };
+  ui.bind(game, audio, tier, setTier); bindInput(game, canvas);
+  // ---- size, dynamic resolution
+  const maxPR = Math.min(devicePixelRatio, hi ? 1.75 : tier === 'mid' ? 1.6 : 1.15); let pr = maxPR; const size = () => { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (csm?.mainFrustum) csm.updateFrustums(); }; size(); addEventListener('resize', size);
+  // ---- camera rig
+  const cp = new THREE.Vector3(), cl = new THREE.Vector3(), tp = new THREE.Vector3(), tl = new THREE.Vector3(); let gy = 0, first = true, blend = 0, bob = 0;
+  const rig = dt => { const p = player, portrait = innerHeight > innerWidth, C = CFG.cam, menu = game.phase === 'menu', sp = clamp((game.speed - 10) / 15); blend = damp(blend, menu ? 0 : 1, 2.6, dt); if (first) gy = p.y; gy = damp(gy, p.grounded ? p.y : Math.max(p.y - 1.4, gy > p.y ? p.y : gy), p.grounded ? 11 : 6, dt); const sl = game.path.slope(p.s + 6);
+    const back = (portrait ? C.back + .5 : C.back) + sp * .5, look = C.look; tp.set(p.x * .72, gy + C.up + (portrait ? .55 : 0) - sl * back * .55, -p.s + back); tl.set(p.x * .5, gy + 1.05 + sl * look * .85, -p.s - look);
+    if (blend < .995) { const t = blend * blend * (3 - 2 * blend), a = lerp(2.62, 0, t) + (menu ? Math.sin(performance.now() * .00025) * .16 : 0), r = lerp(portrait ? 4.4 : 3.1, back, t); const off = portrait ? 0 : lerp(-.85, 0, t); const c = Math.cos(a), s = Math.sin(a); tp.set(p.x + s * r, p.y + lerp(1.25, C.up, t), -p.s + c * r); tl.lerpVectors(cl.set(p.x + off * c, p.y + lerp(portrait ? .55 : 1.02, 1, t), -p.s - off * s), tl.clone(), t); }
+    cp.copy(tp); if (!menu && p.grounded && !p.dead) bob += dt * game.speed * .75; const sh = game.shake * .12, n = performance.now() * .03; cp.y += Math.sin(bob * 2) * .018 * sp + Math.sin(n * 1.7) * sh; cp.x += Math.sin(n * 2.3) * sh; camera.position.copy(cp); camera.lookAt(tl); camera.rotation.z += -p.vx * .0035 * blend; const f = lerp(C.fov, C.fovMax, sp) + (portrait ? 8 : 0) + (p.grounded ? 0 : 1.5); const nf = lerp(portrait ? 46 : 36, f, blend); camera.fov = first ? nf : damp(camera.fov, nf, 5, dt); camera.updateProjectionMatrix(); first = false; };
+  const tick = dt => { game.update(dt); rig(dt); street.flush(player.s); dome.position.copy(camera.position); sun.target.position.set(0, player.y, -player.s - (csm ? 0 : 13)); const tx = 2 * R / sun.shadow.mapSize.x; if (!csm) sun.target.position.z = Math.round(sun.target.position.z / tx) * tx; sun.position.copy(sun.target.position).addScaledVector(sunDir, 95); post.u.speed.value = damp(post.u.speed.value, game.phase === 'run' ? clamp((game.speed - 8) / 14, 0, 1.15) : 0, 4, dt); post.u.hit.value = damp(post.u.hit.value, player.dead ? .5 : game.stumbleT > 4.4 ? .35 : 0, 8, dt); };
+  for (let i = 0; i < 6; i++) street.update(0); tick(1 / 60); await renderer.compileAsync?.(scene, camera).catch(() => {}); post.render(); ui.progress(1); document.getElementById('load').classList.add('off'); setTimeout(() => { document.getElementById('load').hidden = true; }, 600);
+  document.getElementById('menu').hidden = false; document.getElementById('load').hidden = false;
+  let last = performance.now(), slow = 0, fast = 0, avg = 16; const loop = now => { const raw = Math.min(100, now - last); last = now; avg = avg * .95 + raw * .05; if (avg > 21) slow++; else slow = 0; if (avg < 17.4) fast++; else fast = 0; if (slow > 50 && pr > .8) { pr = Math.max(.8, pr * .87); slow = 0; size(); } else if (fast > 900 && pr < maxPR) { pr = Math.min(maxPR, pr * 1.08); fast = 0; size(); }
+    if (qs.has('bot')) { game.bot(); } let dt = Math.min(raw / 1000, .05); const n = dt > .022 ? 2 : 1; for (let i = 0; i < n; i++) i < n - 1 ? game.update(dt / n) : tick(dt / n); post.render(); };
+  if (!qs.has('test')) renderer.setAnimationLoop(loop);
+  Object.assign(window, { __g: { game, player, street, renderer, scene, camera, tick, post, gpu, tier, THREE, step: (n, dt = 1 / 60, bot = true) => { for (let i = 0; i < n; i++) { if (bot) game.bot(); tick(dt); } } }, ready: true });
+}
+boot().catch(e => { console.error(e); ui.fail('載入失敗：' + e.message); });

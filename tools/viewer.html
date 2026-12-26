@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#889"><canvas id=c width=1500 height=900></canvas><script type=module>
+import * as T from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const r=new T.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true});r.setSize(1500,900,false);r.toneMapping=T.ACESFilmicToneMapping;r.setClearColor(0x99a5b0);
+const s=new T.Scene();s.add(new T.HemisphereLight(0xcfe4ff,0x8a7a66,2.2));const d=new T.DirectionalLight(0xfff0dd,3);d.position.set(3,4,2);s.add(d);
+const cam=new T.OrthographicCamera(-7.5,7.5,4.5,-4.5,.1,50);
+window.show=async(url,clips,view='side')=>{const {scene:m,animations}=await new GLTFLoader().loadAsync(url);s.add(m);const mx=new T.AnimationMixer(m);
+ r.autoClear=false;r.clear();const N=10,rows=clips.length;
+ for(let j=0;j<rows;j++){const a=animations.find(x=>x.name==clips[j]);mx.stopAllAction();mx.clipAction(a).play();
+ for(let i=0;i<N;i++){mx.setTime(a.duration*i/(N-.99));m.updateMatrixWorld(true);const w=1500/N,h=900/rows;r.setViewport(i*w,900-(j+1)*h,w,h);r.setScissor(i*w,900-(j+1)*h,w,h);r.setScissorTest(true);
+ const H=1.15,W=H*w/h;cam.left=-W;cam.right=W;cam.top=H;cam.bottom=-H;cam.updateProjectionMatrix();const p={side:[5,1,0],back:[1.5,2,-5],front:[0,1,5]}[view];cam.position.set(...p);cam.lookAt(0,1,0);r.clear();r.render(s,cam)}}
+ return animations.map(a=>a.name+':'+a.duration.toFixed(2)+':'+a.tracks.length).join(' ')};window.ready=1</script>

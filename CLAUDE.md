@@ -1,0 +1,12 @@
+# Bay Rush 開發須知
+
+- 回覆與文件使用繁體中文，技術名詞保留英文。
+- 手感數值只改 `src/config.js`，不要散落在各檔案。
+- 座標：`s` 是前進距離，世界 `z = -s`；高度一律用 `Path.h(s)` 取得。角色面向 -Z。
+- 大量重複的物件一律走 `Pool`（instancing）。新增物件前先看 draw call 與三角形數，手機目標：draw call < 600、三角形 < 130 萬。
+- `hi` 為 false 時是手機路徑，新增效果必須提供降級版本。
+- 不使用 Subway Surfers 的角色、美術、名稱或音樂，全部維持原創或授權素材；新增素材要登記在 `CREDITS.md`。
+- 改動後的檢查：開 `npx vite --port 5199`，再執行
+  `python3 tools/play.py 'webgl&q=mid' 420x860 /tmp/m "__g.game.reset(5);__g.game.start();__g.step(330)"`
+  會產生截圖並列出錯誤。`__g.step(n)` 可逐幀推進並由機器人操作。
+- 無頭 Chrome 截不到 WebGPU 畫布，要驗證 WebGPU 需先畫到 RenderTarget 再讀回。
