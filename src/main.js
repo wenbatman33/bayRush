@@ -16,6 +16,7 @@ import { Game } from './game/game.js';
 import { UI, bindInput } from './game/ui.js';
 import { Sound } from './game/audio.js';
 import { makePipeline } from './render/pipeline.js';
+import { parallelPipelines } from './render/warm.js';
 
 const qs = new URLSearchParams(location.search), ui = new UI(), canvas = document.getElementById('c'), D = THREE.MathUtils.degToRad;
 // WebGPU is only used where it has been verified (desktop Chromium). Everything else runs WebGL2, and any
@@ -64,9 +65,14 @@ async function boot() {
   for (let i = 0; i < 6; i++) street.update(0); tick(1 / 60); ui.status('準備場景 0%'); ui.bar(0); await new Promise(r => setTimeout(r, 40));
   { // Reveal the scene a few meshes at a time: each batch compiles its shaders and uploads its textures, then
     // yields, so the phone stays responsive and the progress shown is real.
-    for (const k in street.pools) street.pools[k].warm(); const all = []; scene.traverse(o => { if (o.isMesh) all.push([o, o.visible]); }); for (const [o] of all) o.visible = false;
-    const t0 = performance.now(), keep = pr; pr = .1; size(); let i = 0, n = 2, worst = 0; while (i < all.length) { const b = i, e = Math.min(all.length, i + n); for (; i < e; i++) all[i][0].visible = all[i][1]; const t = performance.now(); post.render(); const d = performance.now() - t; worst = Math.max(worst, d); for (let j = b; j < e; j++) all[j][0].visible = false; n = d > 120 ? Math.max(1, n >> 1) : d < 50 ? Math.min(24, n + 2) : n; const q = i / all.length; ui.status(`準備場景 ${Math.round(q * 100)}%`); ui.bar(q); await new Promise(r => setTimeout(r, 0)); }
-    for (const [o, v] of all) o.visible = v; pr = keep; size(); window.__marks = [Math.round(performance.now() - t0), Math.round(worst), all.length]; street.flush(player.s, true); post.render(); } ui.ready = true; ui.menu(game.best); try { localStorage.removeItem(BOOT); } catch {} document.getElementById('load').classList.add('off'); setTimeout(() => { document.getElementById('load').hidden = true; }, 600);
+    for (const k in street.pools) street.pools[k].warm(); const all = [], hid = []; scene.traverse(o => { if (o.isMesh) all.push([o, o.visible, o.frustumCulled]); else if (!o.visible) { hid.push(o); if (gpu) o.visible = true; } });
+    // WebGPU：連同鏡頭外與尚未出現的物件一起平行編譯，並等顯示卡真的做完才放行，否則開始滑之後會凍結十幾秒。
+    const drain = () => gpu ? renderer.backend.device.queue.onSubmittedWorkDone() : null, par = gpu ? parallelPipelines(renderer) : null;
+    for (const a of all) { a[0].visible = false; if (gpu) a[0].frustumCulled = false; }
+    const t0 = performance.now(), keep = pr; pr = .1; size(); let i = 0, n = 2, worst = 0; while (i < all.length) { const b = i, e = Math.min(all.length, i + n); for (; i < e; i++) all[i][0].visible = gpu || all[i][1]; const t = performance.now(); post.render(); const d = performance.now() - t; worst = Math.max(worst, d); for (let j = b; j < e; j++) all[j][0].visible = false; n = d > 120 ? Math.max(1, n >> 1) : d < 50 ? Math.min(24, n + 2) : n; const q = i / all.length * (gpu ? .3 : 1); ui.status(`準備場景 ${Math.round(q * 100)}%`); ui.bar(q); await new Promise(r => setTimeout(r, 0)); }
+    if (par) { // 編譯完成後把全部物件真正畫一次，貼圖與緩衝也在這時上傳完
+      await par.finish(k => { ui.status(`準備場景 ${Math.round(30 + k * 65)}%`); ui.bar(.3 + k * .65); }); for (const [o] of all) o.visible = true; post.render(); await drain(); }
+    for (const [o, v, c] of all) { o.visible = v; o.frustumCulled = c; } for (const o of hid) o.visible = false; pr = keep; size(); window.__marks = [Math.round(performance.now() - t0), Math.round(worst), all.length]; street.flush(player.s, true); post.render(); await drain(); } ui.ready = true; ui.menu(game.best); try { localStorage.removeItem(BOOT); } catch {} document.getElementById('load').classList.add('off'); setTimeout(() => { document.getElementById('load').hidden = true; }, 600);
   document.getElementById('load').hidden = false;
   let last = performance.now(), slow = 0, fast = 0, avg = 16; const loop = now => { const raw = clamp(now - last, 0, 140); last = now; if (!raw) return; /* the first rAF stamp can predate 'last' */ avg = avg * .95 + raw * .05; if (avg > 21) slow++; else slow = 0; if (avg < 17.4) fast++; else fast = 0; if (slow > 50 && pr > .8) { pr = Math.max(.8, pr * .87); slow = 0; size(); } else if (fast > 900 && pr < maxPR) { pr = Math.min(maxPR, pr * 1.08); fast = 0; size(); }
     if (qs.has('bot')) { game.bot(); } const dt = raw / 1000, n = Math.max(1, Math.ceil(dt / .024)); // real time at any frame rate, in small steps

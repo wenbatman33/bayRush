@@ -17,6 +17,7 @@
   會產生截圖並列出錯誤。這是手動推進，發布前還要用 `tools/live.py` 測真實執行迴圈（曾因此漏掉負時間差的 bug）。`__g.step(n)` 可逐幀推進並由機器人操作。
 - 手機與非 Chromium 瀏覽器一律走 WebGL2（iPhone 的 WebGPU 曾整片空白）；改動後用 `python3 tools/safari.py <網址> /tmp/s.png` 以 WebKit 測 iPhone。
 - 啟動成本：手機編譯 shader 很慢。材質參數一律用 `uniform()`，不要把常數寫死在節點裡；新增材質後跑 `tools/startup.py`，`link` 應維持在 100 以下。
+- 電腦高畫質（WebGPU）啟動時由 `src/render/warm.js` 把全部 shader 平行編譯完才放行；新增物件要在啟動時就存在場景中（可隱藏），否則遊戲中第一次出現會卡。改材質或升級 three 後跑 `tools/hitch.py`，「遊戲中編譯」應接近 0、最長凍結低於 300 毫秒。
 - 無頭 Chrome 截不到 WebGPU 畫布，要驗證 WebGPU 需先畫到 RenderTarget 再讀回。
 - 風景：資料全在 `src/world/themes.js`，`path.region(s)` 決定所在區域。新增風景＝一筆 theme、一組建築、一個 `vista.js` 遠景、一座入口門。用 `python3 tools/regions.py out.png` 產生三區對照圖。
 - 路面**不可像田徑跑道**：不畫連續的車道長線，車道只用斷續的石材或短虛線暗示。
