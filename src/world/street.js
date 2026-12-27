@@ -12,6 +12,7 @@ import { fuse, SURF } from './surfaces.js';
 import { THEMES } from './themes.js';
 import { Vista } from './vista.js';
 import * as V from './vehicles.js';
+import * as B from './traffic.js';
 import { makeCar, CAR_COLORS } from './cars.js';
 import { leafClump, boxShape, domeShape, creeperShape } from './hedges.js';
 
@@ -31,8 +32,8 @@ export class Street {
     pool('portal', fromGeo(V.portal()), 3); pool('arch', fromGeo(euroArch()), 3); pool('torii', fromGeo(torii()), 3);
     pool('wall', fromGeo(V.stoneWall()), hi ? 330 : 230, { shadow: hi }); pool('rail', fromGeo(V.guardRail()), hi ? 330 : 230, { shadow: hi }); pool('bollard', fromGeo(V.bollard()), 170, { shadow: hi }); pool('redpost', fromGeo(V.redPost()), 170, { shadow: hi }); pool('vending', fromGeo(V.vending(), ['paint1']), 24, { tint: true });
     pool('lantern', [{ geometry: V.lanternGeo(), material: M.lantern }], 150, { shadow: false }); pool('bulb', [{ geometry: new THREE.SphereGeometry(.055, 8, 6), material: M.lamp }], 170, { shadow: false });
-    pool('cable', fromGeo(V.cableCar(), ['paint1']), 14, { tint: true }); pool('truck', fromGeo(V.boxTruck(), ['truck']), 10, { tint: true });
-    pool('ramp', fromGeo(V.ramp(V.CABLE.H)), 8); pool('gate', fromGeo(V.gate()), 16); pool('barricade', fromGeo(V.barricade()), 20); pool('chevR', fromGeo(V.chevron(1)), 40); pool('chevL', fromGeo(V.chevron(-1)), 40); pool('grind', fromGeo(V.grindRail()), 10);
+    for (const [k, make] of [['schoolbus', B.schoolBus], ['mover', B.movingTruck], ['citybus', () => B.cityBus(1)], ['tourbus', B.tourBus], ['market', B.marketTruck], ['citybusA', () => B.cityBus(3)], ['pickup', B.smallTruck]]) pool(k, fromGeo(make(), ['paint1']), 14, { tint: true });
+    pool('ramp', fromGeo(V.ramp(B.ROOF)), 8); pool('gate', fromGeo(V.gate()), 16); pool('barricade', fromGeo(V.barricade()), 20); pool('chevR', fromGeo(V.chevron(1)), 40); pool('chevL', fromGeo(V.chevron(-1)), 40); pool('grind', fromGeo(V.grindRail()), 10);
     this.windA = uniform(0); { const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }); m.colorNode = vec3(1, .98, .94); m.opacityNode = this.windA.mul(sin(uv().x.mul(3.14159)).pow(.8)).mul(positionLocal.z.abs().mul(2).oneMinus().clamp(0, 1)); pool('streak', [{ geometry: new THREE.BoxGeometry(.011, .011, 1, 1, 1, 6), material: m }], hi ? 60 : 40, { shadow: false, receive: false }); }
     pool('post', fromGeo(V.delineator()), hi ? 230 : 170, { shadow: hi });
     pool('spark', [{ geometry: new THREE.BoxGeometry(.012, .012, .13), material: new THREE.MeshStandardNodeMaterial({ color: 0xffa030, emissive: 0xffb040, emissiveIntensity: 7 }) }], 26, { shadow: false, receive: false });
@@ -115,7 +116,7 @@ export class Street {
       strip(T.side, d > 0 ? [RH, 70] : [-70, -RH], s0, s0 + X, 8, -.03, null);
       if (lomb) continue; const cg = new Geo(); { const q = pt(d * (RH + 2.15), s0 + X); cg.box(T.walk, q[0], H(s0 + X) - .1, q[2] - .05, 4.3, .25, .1); } lay(T.walk, cg.build()[T.walk]);
     }
-    // brick crossing inlay + paint + cable-car rails, one mesh each
+    // brick crossing inlay + paint, one mesh each
     strip(T.cross, [-RH, -5.6, -3.6, -1.2, 1.2, 3.6, 5.6, RH], s0 + 4.2, s0 + 11.8, 4, [-.022, -.002, .008, .028, .028, .008, -.002, -.022]);
     const deco = {}; const ribbon = (key, x0, x1, a, b, c, y = .032) => { const D = deco[key] ??= { p: [], n: [], u: [], c: [], i: [] }, n = Math.max(1, Math.ceil((b - a) / 1.5)); for (let j = 0; j <= n; j++) { const s = a + (b - a) * j / n, cr = x => .02 * Math.max(0, 1 - Math.abs(x) / 6); for (const x of [x0, x1]) { D.p.push(...pt(x, s, H(s) + y + cr(x) - .012)); D.n.push(0, 1, 0); D.u.push(x, s); D.c.push(...c); } if (j) { const o = D.p.length / 3 - 4; D.i.push(o, o + 1, o + 3, o, o + 3, o + 2); } } };
     const WH = [.8, .79, .74], a0 = s0 + X, z1 = s0 + B, us = T === THEMES.us, asp = us && !lomb, dash = (every, len, col, w = .05) => { for (const x of [-1.2, 1.2]) for (let s = a0 + 4; s < z1 - 6; s += every) ribbon('paint', x - w, x + w, s, s + len, col); };
@@ -126,7 +127,6 @@ export class Street {
     if (asp) dash(9, 2, WH); else if (T.hairpin === 'softasphalt' && lomb) { dash(7, 1.6, [.86, .6, .16]); } else { const n = lomb ? T.hairpin : T.street, k = n === 'slab' ? .78 : .58, w = n === 'slab' ? .06 : .11; for (const x of [-1.2, 1.2]) for (let s = a0 + 4; s < z1 - 4; s += 6.5) band(n, x - w, x + w, s, s + 1.3, k); if (n === 'setts') for (const x of [-RH + .5, RH - .8]) band('slab', x, x + .3, a0, z1, .8); }
     // cross joints give the ground its rush
     for (let q = a0 + 3, i = 0; q < z1 - 2; q += lomb ? 6 : 5, i++) { if (asp || (lomb && T.hairpin === 'softasphalt')) { ribbon('seam', -RH + .1, RH - .1, q, q + .06, WH, .024); if (r() < .4) { const x = -5 + r() * 8, w = .8 + r() * 1.5, l = 1.5 + r() * 4; ribbon('seam', x, x + w, q + .8, q + .8 + l, WH, .022); } } else band(lomb ? T.hairpin : T.street, -RH + .06, RH - .06, q, q + (T.street === 'setts' ? .3 : .16), T.street === 'slab' ? .8 : .66, .034); }
-    if (!lomb && T.rails && (us || r() < T.rails + .2)) { const L = 0; for (const x of [-.72, .72]) band('rail', L + x - .026, L + x + .026, s0, z1, .75, .036); if (us) band('rail', L - .012, L + .012, s0, z1, .3, .036); }
     if (us && !lomb) for (const d of [-1, 1]) if (r() < .5) { const a = a0 + 10 + r() * 50; ribbon('paint', d * 6.02 - .1, d * 6.02 + .02, a, a + 9, [.75, .1, .06], .19); }
     if (!back && (k === 0 || path.block(k - 1).region !== blk.region)) put(T.gate, mat(0, H(s0 + X - .4), -(s0 + X - .4)));
     for (const [key, D] of Object.entries(deco)) { const g = new THREE.BufferGeometry(); for (const [nm, q, z] of [['position', 'p', 3], ['normal', 'n', 3], ['uv', 'u', 2], ['color', 'c', 3]]) g.setAttribute(nm, new THREE.Float32BufferAttribute(D[q], z)); g.setIndex(D.i); const m = new THREE.Mesh(g, M[key]); m.receiveShadow = true; m.renderOrder = 1; this.scene.add(m); meshes.push(m); }

@@ -10,6 +10,6 @@
 | 字型 | Anton、Barlow Condensed | SIL OFL 1.1 |
 | 引擎 | three.js | MIT |
 
-建築、招牌（店名皆為虛構）、汽車、纜車、卡車、樹籬、花卉、布料與音效皆由本專案程式產生。
+建築、招牌（店名皆為虛構）、汽車、巴士、貨車、樹籬、花卉、布料與音效皆由本專案程式產生。
 
 CMU 致謝文字：The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

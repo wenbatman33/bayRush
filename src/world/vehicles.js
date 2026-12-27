@@ -1,45 +1,7 @@
 // Street traffic and road-works, all original designs. Front faces +Z, wheels on y = 0, centred in z.
 import * as THREE from 'three/webgpu';
 import { Geo } from './geo.js';
-const GL = [[.05, .06, .07]];
-export const CABLE = { L: 8.8, W: 2.08, H: 3.12 }, TRUCK = { L: 7.4, W: 2.1, H: 3.12 }, RAMP = { L: 6.2 };
-export function cableCar() {
-  const g = new Geo(), { L, W } = CABLE, hw = W / 2, z0 = -L / 2, z1 = L / 2, enc = 4.7; // enclosed rear, open front
-  g.ao = p => Math.min(1, .55 + p.y * .4);
-  g.box('dark', 0, .28, 0, W - .3, .3, L - .5); g.box('wood', 0, .56, 0, W, .1, L);
-  for (const z of [-2.7, -1.5, 1.7, 2.9]) for (const s of [-1, 1]) { g.cyl('iron', s * .74, .3, z, .3, .12, 18, 'x'); g.cyl('steel', s * .81, .3, z, .16, .03, 14, 'x'); }
-  g.box('iron', 0, .22, z1 - .3, W - .5, .1, .25); g.box('iron', 0, .22, z0 + .3, W - .5, .1, .25);
-  // enclosed cabin
-  const c = z0 + enc / 2; for (const s of [-1, 1]) {
-    g.box('paint1', s * (hw - .04), .66, c, .08, .86, enc); g.box('gold', s * (hw + .005), .78, c, .012, .03, enc - .16); g.box('gold', s * (hw + .005), 1.36, c, .012, .03, enc - .16); g.box('cream', s * (hw - .02), 1.5, c, .13, .09, enc);
-    const n = 6; for (let i = 0; i <= n; i++) g.box('wood', s * (hw - .05), 1.55, z0 + .06 + i * (enc - .12) / n, .09, 1.02, .11); for (let i = 0; i < n; i++) { const zz = z0 + .06 + (i + .5) * (enc - .12) / n, w = (enc - .12) / n - .1; g.box('glass', s * (hw - .06), 1.57, zz, .02, .98, w, 'tu', GL); }
-    g.box('paint1', s * (hw - .04), 2.55, c, .1, .16, enc);
-    g.box('gold', s * (hw + .008), 1.0, c, .012, .16, 1.5);
-  }
-  for (const z of [z0 + .04, z0 + enc - .04]) { g.box('paint1', 0, .66, z, W - .1, .86, .08); g.box('cream', 0, 1.5, z, W - .06, .09, .12); for (const x of [-.95, -.33, .33, .95]) g.box('wood', x, 1.55, z, .1, 1.02, .09); for (const x of [-.64, 0, .64]) g.box('glass', x, 1.57, z, .54, .98, .02, 'tu', GL); g.box('paint1', 0, 2.55, z, W - .1, .16, .1); }
-  // open front: benches, posts, dash
-  const f0 = z0 + enc, fL = L - enc; for (const s of [-1, 1]) { g.box('wood', s * .42, 1.02, f0 + fL / 2 - .2, .46, .07, fL - .9); g.box('wood', s * .2, 1.1, f0 + fL / 2 - .2, .06, .62, fL - .9); g.box('paint1', s * .42, .66, f0 + fL / 2 - .2, .4, .36, fL - .95); for (let i = 1; i <= 4; i++) { const z = f0 + i * fL / 4 - .1; g.cyl('gold', s * (hw - .08), .66, z, .028, 1.95, 8); } g.box('wood', s * (hw + .1), .42, f0 + fL / 2, .26, .06, fL - .3); }
-  g.box('paint1', 0, .66, z1 - .07, W - .1, .98, .1); g.box('gold', 0, .8, z1 - .01, W - .4, .03, .015); g.box('gold', 0, 1.5, z1 - .01, W - .4, .03, .015); g.box('cream', 0, 1.62, z1 - .07, W, .08, .16);
-  for (const x of [-.98, -.34, .34, .98]) g.box('wood', x, 1.7, z1 - .08, .08, .9, .08); for (const x of [-.66, 0, .66]) g.box('glass', x, 1.7, z1 - .08, .56, .88, .015, 'tu', GL);
-  g.cyl('gold', 0, 1.16, z1 + .06, .19, .16, 20, 'z'); g.cyl('lamp', 0, 1.16, z1 + .15, .155, .02, 20, 'z'); for (const x of [-.78, .78]) g.cyl('lamp', x, 2.62, z1 + .02, .06, .04, 12, 'z');
-  g.cyl('tail', -.7, 1.0, z0 - .03, .07, .04, 12, 'z'); g.cyl('tail', .7, 1.0, z0 - .03, .07, .04, 12, 'z');
-  // roof with clerestory
-  g.box('cream', 0, 2.7, 0, W + .16, .1, L + .2); g.box('paint1', 0, 2.62, 0, W + .1, .09, L + .1); g.box('wood', 0, 2.8, 0, W - .7, .2, L - 1.1); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) g.box('glass', s * ((W - .7) / 2 + .005), 2.83, -L / 2 + 1.05 + i * .84, .02, .13, .6, 'tu', GL); g.box('cream', 0, 3, 0, W - .5, .12, L - .8); g.box('gold', 0, 2.74, z1 + .1, W, .03, .02);
-  return g.build();
-}
-export function boxTruck() {
-  const g = new Geo(), { L, W } = TRUCK, hw = W / 2; g.ao = p => Math.min(1, .5 + p.y * .4);
-  const bl = 5, bz = -L / 2 + bl / 2; g.box('truck', 0, .82, bz, W, 2.3, bl, 'lr'); for (const s of [-1, 1]) { const x = s * hw, a = [x, .82, bz - s * -bl / 2], b = [x, .82, bz + s * -bl / 2]; g.quad('livery', a, b, [b[0], 3.12, b[2]], [a[0], 3.12, a[2]], 1, [0, 0, 1, 1]); } for (const s of [-1, 1]) { g.box('steel', s * (hw - .02), .8, bz, .07, .07, bl + .04); g.box('steel', s * (hw - .02), 3.06, bz, .07, .07, bl + .04); for (const z of [bz - bl / 2, bz + bl / 2]) g.box('steel', s * (hw - .02), .8, z, .07, 2.33, .07); }
-  for (let k = 0; k < 6; k++) g.box('steel', 0, .92 + k * .35, bz - bl / 2 - .02, W - .24, .32, .03); g.box('iron', 0, .5, bz - bl / 2 - .08, W, .14, .16); for (const s of [-1, 1]) g.box('tail', s * .85, .68, bz - bl / 2 - .03, .2, .1, .04);
-  g.box('dark', 0, .45, 0, 1.2, .4, L - .5);
-  const z0 = bz + bl / 2 + .08, z1 = L / 2; const pr = [[z0, .55], [z1, .55], [z1, 1.28], [z1 - .32, 1.42], [z1 - .85, 2.42], [z0, 2.5]];
-  for (const s of [-1, 1]) for (let i = 1; i < pr.length - 1; i++) { const A = [s * .98, pr[0][1], pr[0][0]], B = [s * .98, pr[i][1], pr[i][0]], C = [s * .98, pr[i + 1][1], pr[i + 1][0]]; s > 0 ? g.tri('truck', A, C, B) : g.tri('truck', A, B, C); }
-  for (let i = 1; i < pr.length - 1; i++) { const [a, b] = [pr[i], pr[i + 1]], m = i === 3 ? 'glass' : 'truck', w = .98; g.quad(m, [-w, a[1], a[0]], [w, a[1], a[0]], [w, b[1], b[0]], [-w, b[1], b[0]], m === 'glass' ? [GL[0], GL[0], GL[0], GL[0]] : 1); }
-  for (const s of [-1, 1]) { g.box('glass', s * .985, 1.42, z0 + .62, .02, .8, .8, 'tu', GL); g.box('dark', s * 1.12, 1.45, z1 - .75, .2, .32, .1); g.box('lamp', s * .72, .82, z1 + .01, .34, .2, .03); }
-  g.box('dark', 0, .8, z1 + .01, .9, .3, .03); g.box('iron', 0, .4, z1 + .04, 2, .22, .14);
-  for (const z of [-L / 2 + 1.2, L / 2 - 1.05]) for (const s of [-1, 1]) { g.cyl('rubber', s * .88, .45, z, .45, .3, 22, 'x'); g.cyl('steel', s * 1.02, .45, z, .24, .05, 16, 'x'); }
-  return g.build();
-}
+export const RAMP = { L: 6.2 };
 export function ramp(h) { // loading ramp climbing toward -Z (the way the player runs)
   const g = new Geo(), L = RAMP.L, W = 2.1, z0 = L / 2, z1 = -L / 2; g.quad('darkwood', [-W / 2, .03, z0], [W / 2, .03, z0], [W / 2, h, z1], [-W / 2, h, z1], 1); g.quad('darkwood', [W / 2, -.06, z0], [-W / 2, -.06, z0], [-W / 2, h - .1, z1], [W / 2, h - .1, z1], .5);
   for (const s of [-1, 1]) { const x = s * W / 2; const q = [[x, -.08, z0], [x, h - .12, z1], [x, h + .05, z1], [x, .07, z0]]; g.quad('warn', ...(s > 0 ? q : [q[1], q[0], q[3], q[2]])); g.box('steel', x * .92, 0, z1 + .15, .09, h - .1, .09); g.box('steel', x * .92, 0, 0, .09, h * .48, .09); }

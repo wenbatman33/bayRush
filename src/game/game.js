@@ -26,7 +26,7 @@ export class Game {
 
   // ---------- ground under the runner, including roofs and ramps
   ground = (s, x, y) => {
-    let g = this.path.h(s); this.on = null; for (const e of this.street.entities) { if (e.kind !== 'solid' && e.kind !== 'ramp') continue; if (Math.abs(e.x - x) > (e.hw ?? 1.02) + .26) continue; const u = s - (e.s - e.len / 2); if (u < -.15 || u > e.len + .15) continue;
+    let g = this.path.h(s); this.on = null; for (const e of this.street.entities) { if (e.kind !== 'solid' && e.kind !== 'ramp') continue; if (Math.abs(e.x - x) > (e.hw ?? 1.02) + .26) continue; const u = s - (e.s - e.len / 2); const pad = e.pad ?? .15; if (u < -pad || u > e.len + pad) continue;
       const a = this.path.h(e.s - e.len / 2), b = this.path.h(e.s + e.len / 2), h = lerp(a, b, clamp(u / e.len)) + (e.kind === 'ramp' ? e.h * clamp(u / e.len) : e.top); if (y >= h - (e.kind === 'ramp' ? 1.55 : .5) && h > g) { g = h; this.on = e; } } return g;
   };
 
@@ -74,7 +74,7 @@ export class Game {
   collide(dt) {
     const p = this.player, st = this.street, mag = this.pow.magnet > 0; const bodyH = p.low ? .78 : 1.68;
     for (let i = st.entities.length - 1; i >= 0; i--) {
-      const e = st.entities[i], ds = e.s - p.s; if (ds < -16) { st.drop(e); continue; } if (e.v && ds < e.wait) { e.s += e.v * dt; st.move(e); if (!e.rung && ds < 60) { e.rung = 1; this.audio.bell(); } } if (e.cross && ds < 90) { const c = e.cross; e.x = c.xc - c.dir * ds * c.k; st.move(e); if (!e.rung && ds < 42) { e.rung = 1; this.audio.horn(); } } if (ds > 34) continue;
+      const e = st.entities[i], ds = e.s - p.s; if (ds < -16) { st.drop(e); continue; } if (e.v && ds < e.wait) { e.s += e.v * dt; st.move(e); if (!e.rung && ds < 60) { e.rung = 1; this.audio.horn(); } } if (e.cross && ds < 90) { const c = e.cross; e.x = c.xc - c.dir * ds * c.k; st.move(e); if (!e.rung && ds < 42) { e.rung = 1; this.audio.horn(); } } if (ds > 34) continue;
       if (e.kind === 'coin') {
         if (mag && ds < 13 && !e.pull) { e.pull = 1; e.wy = this.path.h(e.s) + e.y; }
         if (e.pull) { const k = 1 - Math.exp(-13 * dt); e.x += (p.x - e.x) * k; e.s += (p.s + .4 - e.s) * k + this.speed * dt * .6; e.wy += (p.y + 1 - e.wy) * k; e.y = e.wy - this.path.h(e.s); }

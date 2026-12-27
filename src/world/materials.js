@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { uniform, color, float, mix, mx_noise_float, normalMap, positionWorld, texture, uv, vec3, vertexColor, time, positionLocal, instanceIndex, sin, smoothstep, attribute } from 'three/tsl';
 import { makeSurface } from './surfaces.js';
 import { signAtlas } from './signs.js';
+import { busArt } from './traffic.js';
 const T = new THREE.TextureLoader();
 export const loadTex = (url, srgb) => T.loadAsync(url).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
 
@@ -21,8 +22,7 @@ export async function makeMaterials(hi) {
   M.awning = new THREE.MeshStandardNodeMaterial({ roughness: .85, side: THREE.DoubleSide }); { const s = smoothstep(.46, .54, uv().x.mul(1.6).fract().sub(.5).abs().mul(2)); M.awning.colorNode = mix(color(0xf2ead8), color(0x1f5a4c), s).mul(vertexColor().rgb); }
   const sg = canvasTex(512, 144, (c, w, h) => { c.fillStyle = '#f07a12'; c.fillRect(0, 0, w, h); c.strokeStyle = '#1a1a1a'; c.lineWidth = 10; c.strokeRect(9, 9, w - 18, h - 18); c.fillStyle = '#161616'; c.font = '900 84px Arial Black, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SLOW', w / 2, h / 2 + 5); });
   M.sign = new THREE.MeshStandardNodeMaterial({ roughness: .5 }); M.sign.colorNode = texture(sg, vec3(uv().x.sub(-.725).div(1.5), uv().y.sub(2.08).div(.42), 0).xy).rgb;
-  const lg = canvasTex(1024, 512, (c, w, h) => { c.fillStyle = '#f0ede4'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 32) { c.fillStyle = 'rgba(0,0,0,.10)'; c.fillRect(x, 0, 3, h); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + 3, 0, 3, h); } const g = c.createLinearGradient(0, h * .5, 0, h); g.addColorStop(0, 'rgba(90,75,55,0)'); g.addColorStop(1, 'rgba(90,75,55,.45)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.fillStyle = '#14406e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'italic 900 150px Arial Black, Arial, sans-serif'; c.fillText('HILLSIDE', w / 2, h * .36, w * .86); c.fillStyle = '#d8450f'; c.fillRect(w * .08, h * .56, w * .84, 12); c.font = '700 66px Arial, sans-serif'; c.fillText('BREAD & PRODUCE', w / 2, h * .7, w * .8); });
-  M.livery = new THREE.MeshStandardNodeMaterial({ roughness: .5 }); M.livery.colorNode = texture(lg, uv()).rgb.mul(vertexColor().rgb);
+  M.busart = new THREE.MeshStandardNodeMaterial({ roughness: .5 }); M.busart.colorNode = texture(busArt(), uv()).rgb.mul(vertexColor().rgb);
   // worn road paint: alpha eaten away by noise
   const paint = (c) => { const m = new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: .75 });
     m.colorNode = c; const w = positionWorld.xz; m.opacityNode = smoothstep(-.75, .05, mx_noise_float(w.mul(3.1)).mul(.7).add(mx_noise_float(w.mul(31)).mul(.75))).mul(.86); return m; };
